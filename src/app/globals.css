@@ -53,17 +53,18 @@
 
 @keyframes vh-ticker {
   0% {
-    transform: translateX(0%);
+    transform: translateX(100%);
   }
   100% {
-    transform: translateX(-50%);
+    transform: translateX(-100%);
   }
 }
 
 .vh-ticker-track {
   display: flex;
   width: max-content;
-  animation: vh-ticker 38s linear infinite;
+  min-width: 100%;
+  animation: vh-ticker 36s linear infinite;
 }
 
 .vh-ticker-track:hover {

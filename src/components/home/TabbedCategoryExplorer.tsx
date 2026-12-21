@@ -8,14 +8,22 @@ import type { ArticleItem, CategorySlug } from "@/lib/types";
 
 export function TabbedCategoryExplorer({
   articles,
+  excludeSlugs = [],
 }: {
   articles: ArticleItem[];
+  excludeSlugs?: string[];
 }) {
   const [activeTab, setActiveTab] = useState<"all" | CategorySlug>("all");
 
+  const dedupedArticles = useMemo(() => {
+    if (!excludeSlugs.length) return articles;
+    const excluded = new Set(excludeSlugs);
+    return articles.filter((a) => !excluded.has(a.slug));
+  }, [articles, excludeSlugs]);
+
   const filtered = useMemo(() => {
     if (activeTab === "all") {
-      return articles.filter(
+      return dedupedArticles.filter(
         (a) =>
           a.categorySlug === "textile" ||
           a.categorySlug === "vyapar-textile" ||
@@ -24,10 +32,10 @@ export function TabbedCategoryExplorer({
           a.categorySlug === "budget"
       );
     }
-    return articles.filter((a) => a.categorySlug === activeTab);
-  }, [activeTab, articles]);
+    return dedupedArticles.filter((a) => a.categorySlug === activeTab);
+  }, [activeTab, dedupedArticles]);
 
-  const featured = filtered[0] || articles[0];
+  const featured = filtered[0] || dedupedArticles[0];
   const listItems = filtered.slice(1, 6);
   const activeMeta = activeTab === "all" ? null : getCategoryBySlug(activeTab);
 

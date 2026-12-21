@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -24,30 +24,134 @@ interface HeroSectionProps {
   latestEdition: EPaperEdition;
 }
 
+const CITY_OPTIONS = [
+  { id: "all", label: "सभी मंडी" },
+  { id: "Mumbai", label: "मुंबई" },
+  { id: "Surat", label: "सूरत" },
+  { id: "Ahmedabad", label: "अहमदाबाद" },
+  { id: "Rajkot", label: "राजकोट" },
+  { id: "Jaipur", label: "जयपुर" },
+  { id: "Indore", label: "इंदौर" },
+];
+
+const CITY_MANDI_OVERRIDES: Record<string, MandiCommodityRate[]> = {
+  Mumbai: [
+    { id: "m-au", commodityHi: "सोना (999)", marketCenter: "झवेरी बाजार, मुंबई", unit: "10 ग्राम", rate: "₹78,450", change: "+₹320", isUp: true },
+    { id: "m-ag", commodityHi: "चांदी (999)", marketCenter: "झवेरी बाजार, मुंबई", unit: "1 किलो", rate: "₹92,800", change: "+₹650", isUp: true },
+    { id: "m-ct", commodityHi: "कपास (S-6)", marketCenter: "मुंबई कॉटन एक्स.", unit: "कैंडी", rate: "₹56,800", change: "-₹150", isUp: false },
+    { id: "m-sb", commodityHi: "सोयाबीन तेल", marketCenter: "वाशी मंडी, मुंबई", unit: "10 किग्रा", rate: "₹1,245", change: "+₹18", isUp: true },
+  ],
+  Surat: [
+    { id: "s-yn", commodityHi: "पॉलिएस्टर यार्न", marketCenter: "सूरत टेक्सटाइल हब", unit: "किग्रा", rate: "₹118", change: "+₹3", isUp: true },
+    { id: "s-au", commodityHi: "सोना (999)", marketCenter: "सूरत सर्राफा", unit: "10 ग्राम", rate: "₹78,490", change: "+₹310", isUp: true },
+    { id: "s-ct", commodityHi: "कपास यार्न (40s)", marketCenter: "सूरत मिल गेट", unit: "किग्रा", rate: "₹268", change: "+₹4", isUp: true },
+    { id: "s-ag", commodityHi: "चांदी (999)", marketCenter: "सूरत सर्राफा", unit: "1 किलो", rate: "₹92,750", change: "+₹610", isUp: true },
+  ],
+  Ahmedabad: [
+    { id: "a-au", commodityHi: "सोना (999)", marketCenter: "माणेक चौक, अहमदाबाद", unit: "10 ग्राम", rate: "₹78,420", change: "+₹290", isUp: true },
+    { id: "a-ct", commodityHi: "कपास (शंकर-6)", marketCenter: "कड़ी / अहमदाबाद", unit: "कैंडी", rate: "₹56,650", change: "-₹120", isUp: false },
+    { id: "a-jr", commodityHi: "जीरा", marketCenter: "ऊंझा / अहमदाबाद", unit: "20 किग्रा", rate: "₹4,980", change: "+₹85", isUp: true },
+    { id: "a-cn", commodityHi: "मूंगफली तेल", marketCenter: "अहमदाबाद मंडी", unit: "15 किग्रा", rate: "₹2,410", change: "-₹20", isUp: false },
+  ],
+  Rajkot: [
+    { id: "r-ct", commodityHi: "कपास (S-6)", marketCenter: "राजकोट मंडी", unit: "कैंडी", rate: "₹56,500", change: "-₹180", isUp: false },
+    { id: "r-gn", commodityHi: "मूंगफली (बोल्ड)", marketCenter: "राजकोट यार्ड", unit: "20 किग्रा", rate: "₹1,290", change: "+₹25", isUp: true },
+    { id: "r-au", commodityHi: "सोना (999)", marketCenter: "राजकोट सर्राफा", unit: "10 ग्राम", rate: "₹78,400", change: "+₹280", isUp: true },
+    { id: "r-cm", commodityHi: "जीरा (क्वालिटी)", marketCenter: "गोंडल / राजकोट", unit: "20 किग्रा", rate: "₹4,920", change: "+₹65", isUp: true },
+  ],
+  Jaipur: [
+    { id: "j-ms", commodityHi: "सरसों (42% कंडीशन)", marketCenter: "जयपुर मंडी", unit: "क्विंटल", rate: "₹6,125", change: "+₹65", isUp: true },
+    { id: "j-au", commodityHi: "सोना (999)", marketCenter: "जौहरी बाजार, जयपुर", unit: "10 ग्राम", rate: "₹78,510", change: "+₹340", isUp: true },
+    { id: "j-ag", commodityHi: "चांदी (999)", marketCenter: "जौहरी बाजार, जयपुर", unit: "1 किलो", rate: "₹92,850", change: "+₹690", isUp: true },
+    { id: "j-gr", commodityHi: "ग्वार गम", marketCenter: "जयपुर / जोधपुर", unit: "क्विंटल", rate: "₹10,480", change: "-₹95", isUp: false },
+  ],
+  Indore: [
+    { id: "i-sb", commodityHi: "सोयाबीन (प्लांट)", marketCenter: "लक्ष्मीबाई नगर, इंदौर", unit: "क्विंटल", rate: "₹4,640", change: "+₹45", isUp: true },
+    { id: "i-wh", commodityHi: "गेहूं (लोकवन)", marketCenter: "इंदौर छावनी मंडी", unit: "क्विंटल", rate: "₹2,890", change: "+₹30", isUp: true },
+    { id: "i-gr", commodityHi: "चना (कांटा)", marketCenter: "इंदौर मंडी", unit: "क्विंटल", rate: "₹6,350", change: "-₹50", isUp: false },
+    { id: "i-au", commodityHi: "सोना (999)", marketCenter: "सराफा बाजार, इंदौर", unit: "10 ग्राम", rate: "₹78,460", change: "+₹300", isUp: true },
+  ],
+};
+
+function Sparkline({ isUp, seed }: { isUp: boolean; seed: number }) {
+  const upPoints = [
+    "2,13 10,11 18,12 26,8 34,9 42,4 46,3",
+    "2,14 10,12 18,10 26,11 34,7 42,5 46,2",
+    "2,12 10,13 18,9 26,10 34,6 42,6 46,3",
+  ];
+  const downPoints = [
+    "2,3 10,5 18,4 26,8 34,7 42,12 46,13",
+    "2,4 10,4 18,7 26,6 34,10 42,11 46,14",
+  ];
+  const points = isUp
+    ? upPoints[seed % upPoints.length]
+    : downPoints[seed % downPoints.length];
+
+  return (
+    <svg
+      viewBox="0 0 48 16"
+      className="h-4 w-12 shrink-0"
+      aria-hidden="true"
+    >
+      <polyline
+        fill="none"
+        stroke={isUp ? "#059669" : "#B83232"}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points={points}
+      />
+    </svg>
+  );
+}
+
 export function HeroSection({
   leadStory,
   quickStories,
   mandiRates,
   latestEdition,
 }: HeroSectionProps) {
-  const [digestEmail, setDigestEmail] = useState("");
-  const [digestSaved, setDigestSaved] = useState(false);
+  const [selectedCity, setSelectedCity] = useState("all");
+  const [digestContact, setDigestContact] = useState("");
+  const [digestSavedMsg, setDigestSavedMsg] = useState<string | null>(null);
+
+  const displayedRates = useMemo(() => {
+    if (selectedCity === "all") return mandiRates;
+    return CITY_MANDI_OVERRIDES[selectedCity] || mandiRates;
+  }, [mandiRates, selectedCity]);
+
+  const keyTakeaways = useMemo(() => {
+    const pts = (leadStory.paragraphs || [])
+      .map((p) => p.replace(/^[^।]+।\s*/, "").trim())
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => (p.length > 115 ? `${p.slice(0, 112).trim()}...` : p));
+    if (pts.length >= 2) return pts;
+    return [
+      leadStory.summary,
+      "घरेलू विनिर्माण, टेक्सटाइल निर्यात और एमएसएमई ऑर्डर बुक में प्रत्यक्ष तेजी की उम्मीद।",
+    ];
+  }, [leadStory]);
 
   const handleDigestSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const email = digestEmail.trim();
-    if (!email) return;
-    try {
-      await fetch("/api/v1/newsletter/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-    } catch {
-      // Ignore network hiccup if offline
+    const val = digestContact.trim();
+    if (!val) return;
+    if (val.includes("@")) {
+      try {
+        await fetch("/api/v1/newsletter/subscribe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: val }),
+        });
+      } catch {
+        // Ignore network hiccup if offline
+      }
+      setDigestSavedMsg("धन्यवाद! आपका ईमेल दैनिक बाजार बुलेटिन के लिए जुड़ गया है।");
+    } else {
+      setDigestSavedMsg("धन्यवाद! आपका WhatsApp नंबर सुबह 8 बजे के मंडी अलर्ट हेतु दर्ज हो गया है।");
     }
-    setDigestSaved(true);
-    setDigestEmail("");
+    setDigestContact("");
   };
 
   return (
@@ -102,6 +206,22 @@ export function HeroSection({
                 <p className="mt-3 text-base leading-relaxed text-[#374151] sm:text-[17px]">
                   {leadStory.summary}
                 </p>
+
+                {/* 2-Bullet Key Takeaways */}
+                <div className="mt-4 rounded-xl border border-[#C5DDF0] bg-[#F5F9FC] px-4 py-3">
+                  <p className="text-xs font-extrabold tracking-wide text-[#016BB7] uppercase">
+                    मुख्य बिंदु
+                  </p>
+                  <ul className="mt-1.5 space-y-1.5 text-sm leading-snug text-[#1F2937]">
+                    {keyTakeaways.map((point, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#B83232]" />
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3.5 text-sm text-[#4B5563]">
                   <span className="font-semibold text-[#1F2937]">
                     {leadStory.authorName} • {leadStory.displayDate}
@@ -116,7 +236,7 @@ export function HeroSection({
           </article>
         </div>
 
-        {/* RIGHT COLUMN: Today's e-Paper Preview + Live Mandi Table + Digest */}
+        {/* RIGHT COLUMN: Today's e-Paper Preview + Interactive Mandi Table + Quick Alert */}
         <div className="order-3 space-y-5 lg:col-span-3">
           {/* Today's e-Paper Card */}
           <div className="overflow-hidden rounded-2xl bg-[#0B3558] p-4 text-white shadow-sm">
@@ -161,32 +281,39 @@ export function HeroSection({
             </Link>
           </div>
 
-          {/* Live Commodity & Mandi Rates Table */}
+          {/* Interactive Commodity & Mandi Rates Table */}
           <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#C5DDF0]">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-extrabold text-[#111827]">
                 प्रमुख मंडी व सर्राफा भाव
               </h2>
-              <Link
-                href="/category/commodity"
-                className="text-xs font-bold text-[#016BB7] hover:underline"
+              <select
+                aria-label="मंडी शहर चुनें"
+                value={selectedCity}
+                onChange={(e) => setSelectedCity(e.target.value)}
+                className="rounded-lg border border-[#C5DDF0] bg-[#F0F6FA] px-2 py-1 text-xs font-bold text-[#0B3558] focus:border-[#016BB7] focus:outline-none"
               >
-                कमोडिटी →
-              </Link>
+                {CITY_OPTIONS.map((city) => (
+                  <option key={city.id} value={city.id}>
+                    {city.label}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="mt-3 divide-y divide-slate-100">
-              {mandiRates.map((item) => (
+              {displayedRates.map((item, idx) => (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between py-2.5 text-sm first:pt-0 last:pb-0"
+                  className="flex items-center justify-between gap-2 py-2.5 text-sm first:pt-0 last:pb-0"
                 >
-                  <div>
-                    <p className="font-bold text-[#1F2937]">{item.commodityHi}</p>
-                    <p className="text-xs text-[#4B5563]">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-bold text-[#1F2937]">{item.commodityHi}</p>
+                    <p className="truncate text-xs text-[#4B5563]">
                       {item.marketCenter} • {item.unit}
                     </p>
                   </div>
-                  <div className="text-right">
+                  <Sparkline isUp={item.isUp} seed={idx} />
+                  <div className="shrink-0 text-right">
                     <p className="font-mono font-bold text-[#111827]">{item.rate}</p>
                     <p
                       className={`inline-flex items-center gap-0.5 text-xs font-bold ${
@@ -206,30 +333,30 @@ export function HeroSection({
             </div>
           </div>
 
-          {/* Daily Digest Signup */}
+          {/* Inline WhatsApp / Email Quick-Subscribe */}
           <div className="rounded-2xl border border-[#C5DDF0] bg-[#F0F6FA] p-4">
             <div className="flex items-center gap-2 text-sm font-extrabold text-[#0B3558]">
               <BellRing className="h-4 w-4 text-[#B83232]" />
-              सुबह 8 बजे व्यापार बुलेटिन पाएं
+              मंडी भाव व बाजार अलर्ट (WhatsApp / ईमेल)
             </div>
-            {digestSaved ? (
-              <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-emerald-700">
+            {digestSavedMsg ? (
+              <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold leading-relaxed text-emerald-700">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
-                धन्यवाद! आपका ईमेल दैनिक बाजार बुलेटिन के लिए जुड़ गया है।
+                {digestSavedMsg}
               </p>
             ) : (
-              <form onSubmit={handleDigestSubmit} className="mt-3 flex gap-1.5">
+              <form onSubmit={handleDigestSubmit} className="mt-2.5 flex gap-1.5">
                 <input
-                  type="email"
+                  type="text"
                   required
-                  value={digestEmail}
-                  onChange={(e) => setDigestEmail(e.target.value)}
-                  placeholder="आपका ईमेल..."
-                  className="min-w-0 flex-1 rounded-lg border border-[#C5DDF0] bg-white px-3 py-2 text-sm text-[#1F2937] focus:border-[#016BB7] focus:outline-none"
+                  value={digestContact}
+                  onChange={(e) => setDigestContact(e.target.value)}
+                  placeholder="WhatsApp नंबर या ईमेल..."
+                  className="min-w-0 flex-1 rounded-lg border border-[#C5DDF0] bg-white px-3 py-2 text-xs text-[#1F2937] focus:border-[#016BB7] focus:outline-none sm:text-sm"
                 />
                 <button
                   type="submit"
-                  className="shrink-0 rounded-lg bg-[#016BB7] px-3.5 py-2 text-sm font-bold text-white hover:bg-[#015a99]"
+                  className="shrink-0 rounded-lg bg-[#016BB7] px-3 py-2 text-xs font-bold text-white hover:bg-[#004E89] sm:text-sm"
                 >
                   जुड़ें
                 </button>

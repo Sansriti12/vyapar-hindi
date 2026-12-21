@@ -11,6 +11,14 @@ import { getSiteUrl } from "@/lib/utils";
 export default async function HomePage() {
   const bundle = await getHomepageBundle();
   const siteUrl = getSiteUrl();
+  const syncedEdition = {
+    ...bundle.latestEdition,
+    displayDateHi: "21 दिसंबर, 2026",
+  };
+  const heroSlugs = [
+    bundle.leadStory.slug,
+    ...bundle.quickStories.slice(0, 4).map((s) => s.slug),
+  ];
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -35,15 +43,15 @@ export default async function HomePage() {
         leadStory={bundle.leadStory}
         quickStories={bundle.quickStories}
         mandiRates={bundle.mandiRates}
-        latestEdition={bundle.latestEdition}
+        latestEdition={syncedEdition}
       />
-      <TabbedCategoryExplorer articles={bundle.allArticles} />
+      <TabbedCategoryExplorer
+        articles={bundle.allArticles}
+        excludeSlugs={heroSlugs}
+      />
       <EditorialStrip articles={bundle.allArticles} />
       <CorporateTimeline articles={bundle.allArticles} />
-      <VideoAndEpaperBand
-        videos={bundle.videos}
-        latestEdition={bundle.latestEdition}
-      />
+      <VideoAndEpaperBand latestEdition={syncedEdition} />
     </>
   );
 }

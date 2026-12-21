@@ -18,7 +18,7 @@ interface AppContextValue {
   savedSlugs: string[];
   toggleSavedSlug: (slug: string) => void;
   isSaved: (slug: string) => boolean;
-  openAuthModal: (defaultTab?: "login" | "subscribe") => void;
+  openAuthModal: (defaultTab?: "login" | "subscribe" | "register") => void;
   setSubscriberSession: (user: SubscriberUser | null) => void;
   logoutSubscriber: () => void;
 }
@@ -40,9 +40,10 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const [subscriber, setSubscriber] = useState<SubscriberUser | null>(null);
   const [savedSlugs, setSavedSlugs] = useState<string[]>([]);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [modalTab, setModalTab] = useState<"login" | "subscribe">("subscribe");
+  const [modalTab, setModalTab] = useState<"login" | "subscribe" | "register">("subscribe");
   const [emailInput, setEmailInput] = useState("");
   const [nameInput, setNameInput] = useState("");
+  const [usernameInput, setUsernameInput] = useState("");
   const [passwordInput, setPasswordInput] = useState("");
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -74,7 +75,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
 
   const isSaved = (slug: string) => savedSlugs.includes(slug);
 
-  const openAuthModal = (defaultTab: "login" | "subscribe" = "subscribe") => {
+  const openAuthModal = (defaultTab: "login" | "subscribe" | "register" = "subscribe") => {
     setModalTab(defaultTab);
     setStatusMsg(null);
     setAuthModalOpen(true);
@@ -161,6 +162,51 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     });
     setAuthModalOpen(false);
     setLoading(false);
+  };
+
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setStatusMsg(null);
+    if (passwordInput.length < 6) {
+      setStatusMsg("पासवर्ड कम से कम 6 अक्षरों का होना चाहिए।");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/v1/subscriber/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: nameInput.trim(),
+          username: usernameInput.trim() || undefined,
+          email: emailInput.trim(),
+          password: passwordInput,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatusMsg(data.error || "रजिस्ट्रेशन सफल नहीं हो सका।");
+        setLoading(false);
+        return;
+      }
+      persistSubscriber({
+        id: data.subscriber.id,
+        name: data.subscriber.fullName,
+        username: data.subscriber.username || undefined,
+        email: data.subscriber.email,
+        hasActiveSubscription: false,
+        planLabel: "निःशुल्क पाठक खाता",
+        expiresAtLabel: "—",
+      });
+      setAuthModalOpen(false);
+      setPasswordInput("");
+    } catch {
+      setStatusMsg("सर्वर से संपर्क नहीं हो सका।");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleInstantSubscribe = async (e: React.FormEvent) => {
@@ -270,28 +316,48 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
               </button>
             </div>
 
-            <div className="flex border-b border-slate-200 bg-slate-50 text-sm font-semibold">
+            <div className="flex border-b border-slate-200 bg-slate-50 text-xs font-bold sm:text-sm">
               <button
                 type="button"
-                onClick={() => setModalTab("subscribe")}
+                onClick={() => {
+                  setModalTab("subscribe");
+                  setStatusMsg(null);
+                }}
                 className={`flex-1 py-3 transition ${
                   modalTab === "subscribe"
                     ? "border-b-2 border-[#C81E1E] bg-white text-[#C81E1E]"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                नया प्लान लें (₹250/वर्ष)
+                प्लान (₹250/वर्ष)
               </button>
               <button
                 type="button"
-                onClick={() => setModalTab("login")}
+                onClick={() => {
+                  setModalTab("register");
+                  setStatusMsg(null);
+                }}
+                className={`flex-1 py-3 transition ${
+                  modalTab === "register"
+                    ? "border-b-2 border-[#016BB7] bg-white text-[#016BB7]"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                नया अकाउंट
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setModalTab("login");
+                  setStatusMsg(null);
+                }}
                 className={`flex-1 py-3 transition ${
                   modalTab === "login"
                     ? "border-b-2 border-[#0F2942] bg-white text-[#0F2942]"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                पहले से सदस्य हैं? लॉगिन
+                लॉगिन
               </button>
             </div>
 
@@ -369,6 +435,79 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
                   बैंक-स्तरीय सुरक्षित भुगतान • बिना किसी छिपे शुल्क के
                 </p>
+              </form>
+            ) : modalTab === "register" ? (
+              <form onSubmit={handleRegisterSubmit} className="space-y-3 p-6">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      पूरा नाम
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={nameInput}
+                      onChange={(e) => setNameInput(e.target.value)}
+                      placeholder="राजेश मेहता"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#016BB7] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      यूज़रनेम
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      minLength={3}
+                      value={usernameInput}
+                      onChange={(e) => setUsernameInput(e.target.value)}
+                      placeholder="rajesh_mehta"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#016BB7] focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    ईमेल पता
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={emailInput}
+                    onChange={(e) => setEmailInput(e.target.value)}
+                    placeholder="name@example.com"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#016BB7] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    पासवर्ड (कम से कम 6 अक्षर)
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={passwordInput}
+                    onChange={(e) => setPasswordInput(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#016BB7] focus:outline-none"
+                  />
+                </div>
+
+                {statusMsg && (
+                  <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                    {statusMsg}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full rounded-xl bg-[#016BB7] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#004E89] disabled:opacity-60"
+                >
+                  {loading ? "अकाउंट बन रहा है..." : "नया पाठक अकाउंट बनाएं"}
+                </button>
               </form>
             ) : (
               <form onSubmit={handleLoginSubmit} className="space-y-4 p-6">

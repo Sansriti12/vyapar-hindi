@@ -4,7 +4,7 @@ import { Zap } from "lucide-react";
 import type { ArticleItem } from "@/lib/types";
 
 export function BreakingTicker({ articles }: { articles: ArticleItem[] }) {
-  const items = articles.length > 0 ? [...articles, ...articles] : [];
+  const items = articles;
 
   return (
     <div className="border-b border-[#C5DDF0] bg-[#F0F6FA]">

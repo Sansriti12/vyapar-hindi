@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -11,10 +11,26 @@ import {
   User,
   LogOut,
   Bookmark,
+  ChevronDown,
+  ExternalLink,
 } from "lucide-react";
 import { NAV_CATEGORIES } from "@/lib/data/categories";
 import { MARKET_BENCHMARKS, MANDI_COMMODITY_RATES } from "@/lib/data/mockDataset";
 import { useApp } from "@/lib/context/AppProviders";
+
+const SISTER_SWITCHER = [
+  { name: "जन्मभूमि (दैनिक)", url: "https://epaper.janmabhoominewspapers.com" },
+  { name: "व्यापार (गुजराती)", url: "https://vgepaper.janmabhoominewspapers.com" },
+  { name: "कच्छमित्र", url: "https://epaper.kutchmitradaily.com" },
+];
+
+const QUICK_SEARCH_CHIPS = [
+  { label: "सूरत टेक्सटाइल", query: "सूरत" },
+  { label: "कपास मंडी", query: "कपास" },
+  { label: "सोना-चांदी", query: "सोना" },
+  { label: "अदाणी समूह", query: "अदाणी" },
+  { label: "बजट 2027", query: "बजट" },
+];
 
 export function Header() {
   const pathname = usePathname();
@@ -22,7 +38,20 @@ export function Header() {
   const { subscriber, savedSlugs, openAuthModal, logoutSubscriber } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [pubMenuOpen, setPubMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+
+  useEffect(() => {
+    if (!searchOpen && !pubMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSearchOpen(false);
+        setPubMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [searchOpen, pubMenuOpen]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,13 +67,21 @@ export function Header() {
       {/* 1. Official Janmabhoomi Heritage Blue Utility & Live Market Strip */}
       <div className="bg-[#016BB7] text-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2 text-xs sm:px-4 sm:text-[13px]">
-          <div className="no-scrollbar flex min-w-0 items-center gap-4 overflow-x-auto">
+          <div className="no-scrollbar flex min-w-0 items-center gap-3 overflow-x-auto">
             <span className="hidden shrink-0 font-medium text-sky-100 md:inline">
-              मंगलवार, 15 दिसंबर, 2026 • मुंबई
+              सोमवार, 21 दिसंबर, 2026 • मुंबई
             </span>
-            <div className="flex shrink-0 items-center gap-3.5">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-emerald-300">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+              LIVE
+            </span>
+            <div className="flex shrink-0 items-center gap-3">
               {MARKET_BENCHMARKS.map((m) => (
-                <div key={m.symbol} className="flex items-center gap-1.5 whitespace-nowrap">
+                <Link
+                  key={m.symbol}
+                  href={m.symbol === "USDINR" ? "/category/udyog" : "/category/corporate"}
+                  className="flex items-center gap-1.5 whitespace-nowrap rounded px-1 py-0.5 transition hover:bg-white/10"
+                >
                   <span className="font-bold text-white">{m.labelHi}</span>
                   <span className="font-mono text-sky-100">{m.value}</span>
                   <span
@@ -56,22 +93,68 @@ export function Header() {
                   >
                     {m.isUp ? "▲" : "▼"} {m.percent}
                   </span>
-                </div>
+                </Link>
               ))}
             </div>
             <div className="hidden items-center gap-2 border-l border-white/20 pl-3 2xl:flex">
-              <span className="font-semibold text-amber-300">मंडी:</span>
-              <span className="whitespace-nowrap text-sky-100">
+              <Link
+                href="/category/commodity"
+                className="whitespace-nowrap text-sky-100 hover:text-white hover:underline"
+              >
+                <span className="font-semibold text-amber-300">मंडी:</span>{" "}
                 {MANDI_COMMODITY_RATES[0].commodityHi} {MANDI_COMMODITY_RATES[0].rate}
-              </span>
+              </Link>
               <span className="text-white/40">•</span>
-              <span className="whitespace-nowrap text-sky-100">
+              <Link
+                href="/category/commodity"
+                className="whitespace-nowrap text-sky-100 hover:text-white hover:underline"
+              >
                 कपास {MANDI_COMMODITY_RATES[2].rate}
-              </span>
+              </Link>
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="relative flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className="hidden items-center gap-1 rounded px-2 py-1 text-xs font-medium text-sky-100 hover:bg-white/10 xl:inline-flex"
+              aria-label="स्टॉक्स या मंडी खोजें"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span>खोज</span>
+            </button>
+            <div className="relative hidden md:block">
+              <button
+                type="button"
+                onClick={() => setPubMenuOpen((v) => !v)}
+                className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-semibold text-sky-100 hover:bg-white/10"
+                aria-expanded={pubMenuOpen}
+              >
+                समूह
+                <ChevronDown className="h-3 w-3" />
+              </button>
+              {pubMenuOpen && (
+                <div className="absolute right-0 z-50 mt-1.5 w-48 overflow-hidden rounded-xl border border-[#C5DDF0] bg-white py-1 text-[#1F2937] shadow-xl">
+                  <p className="border-b border-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-500">
+                    जन्मभूमि समूह प्रकाशन
+                  </p>
+                  {SISTER_SWITCHER.map((pub) => (
+                    <a
+                      key={pub.name}
+                      href={pub.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setPubMenuOpen(false)}
+                      className="flex items-center justify-between px-3 py-2 text-xs font-semibold text-[#0B3558] hover:bg-[#F0F6FA] hover:text-[#016BB7]"
+                    >
+                      <span>{pub.name}</span>
+                      <ExternalLink className="h-3 w-3 text-slate-400" />
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
             {savedSlugs.length > 0 && (
               <Link
                 href="/saved"
@@ -196,28 +279,67 @@ export function Header() {
         </div>
       </div>
 
-      {/* Expandable Search Bar */}
+      {/* Sleek Search Modal */}
       {searchOpen && (
-        <div className="border-t border-[#C5DDF0] bg-[#F0F6FA] px-4 py-3">
-          <form
-            onSubmit={handleSearch}
-            className="mx-auto flex max-w-3xl items-center gap-2"
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/60 p-4 pt-20 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label="स्टॉक्स, मंडी और समाचार खोजें"
+          onClick={() => setSearchOpen(false)}
+        >
+          <div
+            className="w-full max-w-xl overflow-hidden rounded-2xl border border-[#C5DDF0] bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
           >
-            <input
-              type="search"
-              autoFocus
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="कमोडिटी, टेक्सटाइल, अदाणी, टाटा, बजट या मंडी भाव खोजें..."
-              className="w-full rounded-lg border border-[#C5DDF0] bg-white px-4 py-2.5 text-sm text-[#1F2937] focus:border-[#016BB7] focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="shrink-0 rounded-lg bg-[#016BB7] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#015a99]"
-            >
-              खोजें
-            </button>
-          </form>
+            <div className="flex items-center justify-between bg-[#016BB7] px-5 py-3 text-white">
+              <span className="text-sm font-bold">
+                स्टॉक्स, मंडी भाव, टेक्सटाइल हब या खबर खोजें
+              </span>
+              <button
+                type="button"
+                onClick={() => setSearchOpen(false)}
+                aria-label="खोज बंद करें"
+                className="rounded p-1 hover:bg-white/15"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSearch} className="p-5">
+              <div className="flex items-center gap-2">
+                <input
+                  type="search"
+                  autoFocus
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="जैसे: सूरत, भिवंडी, सोना, कपास, अदाणी, बजट..."
+                  className="w-full rounded-xl border border-[#C5DDF0] bg-[#F5F9FC] px-4 py-2.5 text-sm text-[#1F2937] focus:border-[#016BB7] focus:bg-white focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="shrink-0 rounded-xl bg-[#016BB7] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#004E89]"
+                >
+                  खोजें
+                </button>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-bold text-slate-500">लोकप्रिय:</span>
+                {QUICK_SEARCH_CHIPS.map((chip) => (
+                  <button
+                    key={chip.query}
+                    type="button"
+                    onClick={() => {
+                      setSearchOpen(false);
+                      router.push(`/search?q=${encodeURIComponent(chip.query)}`);
+                    }}
+                    className="rounded-full border border-[#C5DDF0] bg-[#F0F6FA] px-2.5 py-1 text-xs font-semibold text-[#0B3558] hover:bg-[#E3F0FA]"
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+            </form>
+          </div>
         </div>
       )}
 
