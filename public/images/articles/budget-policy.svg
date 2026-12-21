@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <rect width="800" height="450" fill="#78350F"/>
+  <rect x="175" y="140" width="450" height="230" rx="16" fill="#451A03" stroke="#F59E0B" stroke-width="3"/>
+  <path d="M235 285 H565 M235 235 H470 M235 190 H390" stroke="#FCD34D" stroke-width="10" stroke-linecap="round"/>
+  <rect x="56" y="48" width="184" height="32" rx="16" fill="#D97706"/>
+  <text x="148" y="69" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="14" font-weight="700">BUDGET &amp; GST POLICY</text>
+</svg>

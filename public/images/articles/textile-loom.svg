@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <rect width="800" height="450" fill="#0F766E"/>
+  <g opacity="0.25" stroke="#CCFBF1" stroke-width="3">
+    <line x1="0" y1="90" x2="800" y2="90"/>
+    <line x1="0" y1="150" x2="800" y2="150"/>
+    <line x1="0" y1="210" x2="800" y2="210"/>
+    <line x1="0" y1="270" x2="800" y2="270"/>
+    <line x1="0" y1="330" x2="800" y2="330"/>
+    <line x1="120" y1="0" x2="120" y2="450"/>
+    <line x1="240" y1="0" x2="240" y2="450"/>
+    <line x1="360" y1="0" x2="360" y2="450"/>
+    <line x1="480" y1="0" x2="480" y2="450"/>
+    <line x1="600" y1="0" x2="600" y2="450"/>
+    <line x1="720" y1="0" x2="720" y2="450"/>
+  </g>
+  <rect x="240" y="130" width="320" height="210" rx="18" fill="#134E4A" stroke="#5EEAD4" stroke-width="3"/>
+  <circle cx="320" cy="235" r="46" fill="#2DD4BF" opacity="0.85"/>
+  <circle cx="480" cy="235" r="46" fill="#FDE68A" opacity="0.85"/>
+  <rect x="56" y="48" width="166" height="32" rx="16" fill="#0F172A"/>
+  <text x="139" y="69" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="14" font-weight="700">TEXTILE &amp; LOOM</text>
+</svg>

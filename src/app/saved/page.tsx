@@ -1,0 +1,125 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { Bookmark } from "lucide-react";
+import { useApp } from "@/lib/context/AppProviders";
+import { MOCK_ARTICLES } from "@/lib/data/mockDataset";
+import type { ArticleItem } from "@/lib/types";
+
+export default function SavedStoriesPage() {
+  const { savedSlugs, toggleSavedSlug } = useApp();
+  const [liveArticles, setLiveArticles] = useState<ArticleItem[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/v1/articles/latest?publication=pub-vyapar-hi&lang=hi&limit=100")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!active || !json?.success || !Array.isArray(json.data)) return;
+        const mapped: ArticleItem[] = json.data.map((raw: Record<string, unknown>) => {
+          const translations = Array.isArray(raw.translations)
+            ? (raw.translations as Record<string, unknown>[])
+            : [];
+          const tr = translations[0] || {};
+          const cat = (raw.category as Record<string, unknown>) || {};
+          return {
+            id: String(raw.id || ""),
+            slug: String(tr.slug || raw.slug || raw.id || ""),
+            categorySlug: (String(cat.slug || "mukhya-samachar") as ArticleItem["categorySlug"]),
+            categoryNameHi: String(cat.nameHi || "व्यापार"),
+            headline: String(tr.headline || raw.headline || ""),
+            summary: String(tr.summary || raw.summary || ""),
+            paragraphs: Array.isArray(tr.paragraphs) ? (tr.paragraphs as string[]) : [],
+            imageUrl: String(raw.featuredImageUrl || "/images/articles/trade-shipping.jpg"),
+            imageCaption: String(raw.imageCaption || ""),
+            authorName: String(raw.authorName || "व्यापार समाचार ब्यूरो"),
+            authorRole: String(raw.authorRole || "आर्थिक संवाददाता"),
+            authorInitials: "व्य",
+            publishedAt: String(raw.publishedAt || new Date().toISOString()),
+            displayDate: "",
+            displayTime: "",
+            readTimeMinutes: Number(tr.readTimeMinutes || 3),
+            tags: Array.isArray(raw.tags) ? (raw.tags as string[]) : [],
+            isBreaking: Boolean(raw.isBreaking),
+            isLeadStory: Boolean(raw.isLeadStory),
+            isSubLead: Boolean(raw.isSubLead),
+            isPaywalled: Boolean(raw.isPaywalled),
+          };
+        });
+        setLiveArticles(mapped);
+      })
+      .catch(() => {
+        // Fallback to MOCK_ARTICLES below
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const savedArticles = useMemo(() => {
+    const bySlug = new Map<string, ArticleItem>();
+    for (const a of MOCK_ARTICLES) bySlug.set(a.slug, a);
+    for (const a of liveArticles) bySlug.set(a.slug, a);
+    return savedSlugs
+      .map((slug) => bySlug.get(slug))
+      .filter((a): a is ArticleItem => Boolean(a));
+  }, [liveArticles, savedSlugs]);
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-8">
+      <div className="flex items-center gap-2 border-b border-slate-200 pb-4">
+        <Bookmark className="h-5 w-5 text-amber-600" />
+        <h1 className="text-2xl font-extrabold text-slate-950">
+          सेव की गई खबरें ({savedArticles.length})
+        </h1>
+      </div>
+
+      {savedArticles.length === 0 ? (
+        <div className="mt-8 rounded-2xl bg-white p-8 text-center ring-1 ring-slate-200">
+          <p className="text-sm text-slate-600">
+            आपने अभी तक कोई समाचार सेव नहीं किया है। किसी भी खबर को खोलकर “सेव करें” पर क्लिक करें।
+          </p>
+          <Link
+            href="/"
+            className="mt-4 inline-block rounded-lg bg-[#016BB7] px-4 py-2 text-xs font-bold text-white hover:bg-[#004E89]"
+          >
+            समाचार पढ़ें
+          </Link>
+        </div>
+      ) : (
+        <div className="mt-6 space-y-4">
+          {savedArticles.map((art) => (
+            <div
+              key={art.slug}
+              className="flex items-center justify-between gap-4 rounded-xl bg-white p-4 ring-1 ring-slate-200"
+            >
+              <Link href={`/article/${art.slug}`} className="flex min-w-0 flex-1 items-center gap-4">
+                <img
+                  src={art.imageUrl}
+                  alt={art.headline}
+                  className="hidden h-16 w-24 shrink-0 rounded-lg object-cover sm:block"
+                />
+                <div className="min-w-0 flex-1">
+                  <span className="text-xs font-bold text-[#C81E1E]">
+                    {art.categoryNameHi}
+                  </span>
+                  <h2 className="mt-0.5 truncate text-base font-extrabold text-slate-950">
+                    {art.headline}
+                  </h2>
+                </div>
+              </Link>
+              <button
+                type="button"
+                onClick={() => toggleSavedSlug(art.slug)}
+                className="shrink-0 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+              >
+                हटाएं
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

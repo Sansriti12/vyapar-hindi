@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <rect width="800" height="450" fill="#F5EFE6"/>
+  <rect x="120" y="95" width="560" height="270" rx="16" fill="#FFFFFF" stroke="#D6C7B2" stroke-width="2"/>
+  <path d="M175 170 H625 M175 215 H585 M175 260 H515 M175 305 H420" stroke="#1E293B" stroke-width="8" stroke-linecap="round" opacity="0.2"/>
+  <rect x="56" y="48" width="190" height="32" rx="16" fill="#B91C1C"/>
+  <text x="151" y="69" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="14" font-weight="700">EDITORIAL &amp; OPINION</text>
+</svg>

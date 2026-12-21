@@ -1,0 +1,294 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum PublicationFrequency {
+  WEEKLY_NEWSPAPER
+  BIWEEKLY_NEWSPAPER
+}
+
+enum ArticleStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum EditionStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Publication {
+  id                     String               @id @db.VarChar(50) // 'pub-vyapar-hi' | 'pub-vyapar-gu'
+  code                   String               @unique @db.VarChar(10) // 'VH' | 'VG'
+  slug                   String               @unique @db.VarChar(60)
+  frequency              PublicationFrequency @default(WEEKLY_NEWSPAPER)
+  defaultLanguage        String               @default("hi") @map("default_language") @db.VarChar(10)
+  nameHi                 String?              @map("name_hi") @db.VarChar(100)
+  nameGu                 String?              @map("name_gu") @db.VarChar(100)
+  nameEn                 String               @map("name_en") @db.VarChar(100)
+  taglineHi              String?              @map("tagline_hi") @db.VarChar(255)
+  taglineGu              String?              @map("tagline_gu") @db.VarChar(255)
+  establishedYear        Int                  @default(1986) @map("established_year")
+  primaryCity            String               @default("Mumbai") @map("primary_city") @db.VarChar(50)
+  websiteUrl             String               @map("website_url") @db.VarChar(255)
+  epaperFreePreviewPages Int                  @default(1) @map("epaper_free_preview_pages")
+  isActive               Boolean              @default(true) @map("is_active")
+  createdAt              DateTime             @default(now()) @map("created_at")
+  updatedAt              DateTime             @updatedAt @map("updated_at")
+
+  articles          Article[]
+  epaperEditions    EPaperEdition[]
+  subscriptionPlans SubscriptionPlan[]
+  mandiRates        MandiRate[]
+
+  @@map("publications")
+}
+
+model Category {
+  id            String   @id @db.VarChar(50)
+  slug          String   @unique @db.VarChar(60)
+  nameHi        String   @map("name_hi") @db.VarChar(100)
+  nameGu        String   @map("name_gu") @db.VarChar(100)
+  nameEn        String   @map("name_en") @db.VarChar(100)
+  descriptionHi String?  @map("description_hi") @db.Text
+  descriptionGu String?  @map("description_gu") @db.Text
+  displayOrder  Int      @default(0) @map("display_order")
+  showInNav     Boolean  @default(true) @map("show_in_nav")
+  isActive      Boolean  @default(true) @map("is_active")
+
+  articles Article[]
+
+  @@map("categories")
+}
+
+model Article {
+  id               String        @id @default(uuid()) @db.Uuid
+  publicationId    String        @map("publication_id") @db.VarChar(50)
+  categoryId       String        @map("category_id") @db.VarChar(50)
+  status           ArticleStatus @default(PUBLISHED)
+  isBreaking       Boolean       @default(false) @map("is_breaking")
+  isLeadStory      Boolean       @default(false) @map("is_lead_story")
+  isSubLead        Boolean       @default(false) @map("is_sub_lead")
+  isPaywalled      Boolean       @default(false) @map("is_paywalled")
+  epaperPageNumber Int?          @map("epaper_page_number")
+  featuredImageUrl String?       @map("featured_image_url") @db.VarChar(500)
+  imageCaption     String?       @map("image_caption") @db.VarChar(500)
+  authorName       String        @default("व्यापार समाचार ब्यूरो") @map("author_name") @db.VarChar(120)
+  authorRole       String        @default("आर्थिक संवाददाता") @map("author_role") @db.VarChar(120)
+  tags             Json          @default("[]")
+  publishedAt      DateTime      @default(now()) @map("published_at")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  publication  Publication          @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  category     Category             @relation(fields: [categoryId], references: [id])
+  translations ArticleTranslation[]
+
+  @@index([publicationId, status, publishedAt(sort: Desc)])
+  @@index([categoryId, status, publishedAt(sort: Desc)])
+  @@map("articles")
+}
+
+model ArticleTranslation {
+  id              String   @id @default(uuid()) @db.Uuid
+  articleId       String   @map("article_id") @db.Uuid
+  language        String   @db.VarChar(10) // 'hi' | 'gu' | 'en'
+  slug            String   @db.VarChar(255)
+  headline        String   @db.VarChar(400)
+  summary         String   @db.Text
+  paragraphs      Json     @default("[]")
+  readTimeMinutes Int      @default(3) @map("read_time_minutes")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([articleId, language])
+  @@unique([slug, language])
+  @@map("article_translations")
+}
+
+model MandiRate {
+  id            String   @id @db.VarChar(50)
+  publicationId String   @map("publication_id") @db.VarChar(50)
+  commodityHi   String   @map("commodity_hi") @db.VarChar(100)
+  commodityGu   String?  @map("commodity_gu") @db.VarChar(100)
+  marketCenter  String   @map("market_center") @db.VarChar(100)
+  unit          String   @db.VarChar(50)
+  rate          String   @db.VarChar(50)
+  change        String   @db.VarChar(50)
+  isUp          Boolean  @default(true) @map("is_up")
+  displayOrder  Int      @default(0) @map("display_order")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  publication Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+
+  @@map("mandi_rates")
+}
+
+model EPaperEdition {
+  id               String        @id @db.VarChar(80)
+  publicationId    String        @map("publication_id") @db.VarChar(50)
+  editionDate      String        @map("edition_date") @db.VarChar(20)
+  displayDateHi    String        @map("display_date_hi") @db.VarChar(100)
+  periodLabelHi    String        @map("period_label_hi") @db.VarChar(150)
+  volumeLabel      String        @map("volume_label") @db.VarChar(100)
+  cityHi           String        @map("city_hi") @db.VarChar(100)
+  coverPrice       String        @default("₹ 10.00") @map("cover_price") @db.VarChar(30)
+  totalPages       Int           @default(10) @map("total_pages")
+  freePreviewPages Int           @default(1) @map("free_preview_pages")
+  pdfFilename      String        @map("pdf_filename") @db.VarChar(255)
+  status           EditionStatus @default(PUBLISHED)
+  createdAt        DateTime      @default(now()) @map("created_at")
+
+  publication Publication  @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  pages       EPaperPage[]
+
+  @@index([publicationId, editionDate(sort: Desc)])
+  @@map("epaper_editions")
+}
+
+model EPaperPage {
+  id                 String  @id @db.VarChar(100)
+  editionId          String  @map("edition_id") @db.VarChar(80)
+  pageNumber         Int     @map("page_number")
+  sectionHi          String  @map("section_hi") @db.VarChar(100)
+  isFreePreview      Boolean @default(false) @map("is_free_preview")
+  accentColor        String  @default("#016BB7") @map("accent_color") @db.VarChar(20)
+  leadHeadline       String  @map("lead_headline") @db.VarChar(400)
+  secondaryHeadlines Json    @default("[]") @map("secondary_headlines")
+  imageUrl           String? @map("image_url") @db.VarChar(500)
+
+  edition  EPaperEdition   @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  hotspots EPaperHotspot[]
+
+  @@unique([editionId, pageNumber])
+  @@map("epaper_pages")
+}
+
+model EPaperHotspot {
+  id             String  @id @default(uuid()) @db.Uuid
+  pageId         String  @map("page_id") @db.VarChar(100)
+  xPercent       Float   @map("x_percent")
+  yPercent       Float   @map("y_percent")
+  widthPercent   Float   @map("width_percent")
+  heightPercent  Float   @map("height_percent")
+  headline       String  @db.VarChar(400)
+  subHeadline    String? @map("sub_headline") @db.VarChar(500)
+  categoryHi     String  @map("category_hi") @db.VarChar(100)
+  bodyParagraphs Json    @default("[]") @map("body_paragraphs")
+  articleSlug    String? @map("article_slug") @db.VarChar(255)
+
+  page EPaperPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@map("epaper_hotspots")
+}
+
+model SubscriptionPlan {
+  id            String   @id @db.VarChar(60)
+  publicationId String   @map("publication_id") @db.VarChar(50)
+  code          String   @unique @db.VarChar(50)
+  nameHi        String   @map("name_hi") @db.VarChar(150)
+  nameGu        String?  @map("name_gu") @db.VarChar(150)
+  priceInr      Decimal  @map("price_inr") @db.Decimal(10, 2)
+  durationDays  Int      @default(365) @map("duration_days")
+  features      Json     @default("[]")
+  isActive      Boolean  @default(true) @map("is_active")
+
+  publication   Publication        @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  subscriptions UserSubscription[]
+  orders        PaymentOrder[]
+
+  @@map("subscription_plans")
+}
+
+model Subscriber {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique @db.VarChar(255)
+  username     String?  @unique @db.VarChar(60)
+  fullName     String   @map("full_name") @db.VarChar(150)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  sessions      SubscriberSession[]
+  subscriptions UserSubscription[]
+  orders        PaymentOrder[]
+
+  @@map("subscribers")
+}
+
+model SubscriberSession {
+  id           String   @id @default(uuid()) @db.Uuid
+  subscriberId String   @map("subscriber_id") @db.Uuid
+  tokenHash    String   @unique @map("token_hash") @db.VarChar(128)
+  expiresAt    DateTime @map("expires_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  subscriber Subscriber @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+
+  @@map("subscriber_sessions")
+}
+
+model UserSubscription {
+  id           String   @id @default(uuid()) @db.Uuid
+  subscriberId String   @map("subscriber_id") @db.Uuid
+  planId       String   @map("plan_id") @db.VarChar(60)
+  status       String   @default("ACTIVE") @db.VarChar(30)
+  startsAt     DateTime @default(now()) @map("starts_at")
+  expiresAt    DateTime @map("expires_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  subscriber Subscriber       @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+  plan       SubscriptionPlan @relation(fields: [planId], references: [id])
+
+  @@map("user_subscriptions")
+}
+
+model PaymentOrder {
+  id                String   @id @default(uuid()) @db.Uuid
+  subscriberId      String   @map("subscriber_id") @db.Uuid
+  planId            String   @map("plan_id") @db.VarChar(60)
+  razorpayOrderId   String   @unique @map("razorpay_order_id") @db.VarChar(100)
+  razorpayPaymentId String?  @map("razorpay_payment_id") @db.VarChar(100)
+  amountPaise       Int      @map("amount_paise")
+  status            String   @default("CREATED") @db.VarChar(30)
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  subscriber Subscriber       @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+  plan       SubscriptionPlan @relation(fields: [planId], references: [id])
+
+  @@map("payment_orders")
+}
+
+model StaffUser {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique @db.VarChar(255)
+  fullName     String   @map("full_name") @db.VarChar(150)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  role         String   @default("ADMIN") @db.VarChar(30)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  sessions StaffSession[]
+
+  @@map("staff_users")
+}
+
+model StaffSession {
+  id        String   @id @default(uuid()) @db.Uuid
+  staffId   String   @map("staff_id") @db.Uuid
+  tokenHash String   @unique @map("token_hash") @db.VarChar(128)
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  staff StaffUser @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@map("staff_sessions")
+}

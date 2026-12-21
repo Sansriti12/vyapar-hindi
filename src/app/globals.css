@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@theme {
+  /* Official Janmabhoomi Group & Vyapar Hindi Brand Palette */
+  --color-brand-blue: #016BB7;
+  --color-brand-blue-dark: #015a99;
+  --color-brand-blue-navy: #0B3558;
+  --color-brand-blue-light: #F0F6FA;
+  --color-brand-blue-border: #C5DDF0;
+  --color-brand-blue-subtle: #E3F0FA;
+
+  --color-brand-charcoal: #1F2937;
+  --color-brand-red: #B83232;
+  --color-brand-red-dark: #992626;
+  --color-brand-paper: #FAF8F3;
+
+  --font-sans: "Noto Sans Devanagari", "Inter", "Nirmala UI", ui-sans-serif, system-ui, sans-serif;
+  --font-serif-hi: "Noto Serif Devanagari", Georgia, serif;
+}
+
+@layer base {
+  :root {
+    --background: #FAF8F3;
+    --surface: #FFFFFF;
+    --foreground: #1F2937;
+    --foreground-muted: #4B5563;
+    --reader-font-scale: 1;
+  }
+
+  html,
+  body {
+    overflow-x: hidden;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .reader-body p {
+    font-size: calc(1.1875rem * var(--reader-font-scale, 1));
+    line-height: calc(1.88 * var(--reader-font-scale, 1));
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes vh-ticker {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.vh-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: vh-ticker 38s linear infinite;
+}
+
+.vh-ticker-track:hover {
+  animation-play-state: paused;
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <rect width="800" height="450" fill="#7C2D12"/>
+  <circle cx="230" cy="250" r="90" fill="#EA580C" opacity="0.82"/>
+  <circle cx="410" cy="230" r="100" fill="#DC2626" opacity="0.78"/>
+  <circle cx="585" cy="260" r="85" fill="#FACC15" opacity="0.75"/>
+  <rect x="56" y="48" width="188" height="32" rx="16" fill="#B91C1C"/>
+  <text x="150" y="69" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="14" font-weight="700">SPICES &amp; KIRANA</text>
+</svg>

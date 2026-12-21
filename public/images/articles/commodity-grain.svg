@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <rect width="800" height="450" fill="#14532D"/>
+  <circle cx="240" cy="270" r="95" fill="#FBBF24" opacity="0.82"/>
+  <circle cx="420" cy="250" r="105" fill="#D97706" opacity="0.85"/>
+  <circle cx="590" cy="280" r="85" fill="#84CC16" opacity="0.75"/>
+  <rect x="56" y="48" width="188" height="32" rx="16" fill="#16A34A"/>
+  <text x="150" y="69" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="14" font-weight="700">COMMODITY &amp; MANDI</text>
+</svg>
