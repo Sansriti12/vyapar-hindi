@@ -1,6 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="14" fill="#0F2942"/>
-  <path d="M14 44 L26 30 L35 37 L49 18" stroke="#F87171" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M40 18 H49 V27" stroke="#F87171" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="20" cy="20" r="6" fill="#38BDF8"/>
+  <rect width="64" height="64" rx="12" fill="#FFB2CC"/>
+  <path d="M0 16 H64 M0 32 H64 M0 48 H64 M16 0 V64 M32 0 V64 M48 0 V64" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1"/>
+  <path d="M6 42 L20 26 L32 36 L52 14" stroke="#B83232" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M43 13 H54 V24" stroke="#B83232" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="8" y="48" width="48" height="8" rx="2" fill="#016BB7"/>
+  <text x="32" y="38" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="22" fill="#016BB7">व्या</text>
 </svg>

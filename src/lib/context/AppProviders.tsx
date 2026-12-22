@@ -14,6 +14,8 @@ export interface SubscriberUser {
 }
 
 interface AppContextValue {
+  lang: "hi" | "en";
+  setLang: (lang: "hi" | "en") => void;
   subscriber: SubscriberUser | null;
   savedSlugs: string[];
   toggleSavedSlug: (slug: string) => void;
@@ -27,6 +29,7 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 const SUBSCRIBER_STORAGE_KEY = "vh_subscriber_session_v1";
 const SAVED_STORAGE_KEY = "vh_saved_stories_v1";
+const LANG_STORAGE_KEY = "vh_lang_v1";
 
 export function useApp() {
   const ctx = useContext(AppContext);
@@ -37,10 +40,11 @@ export function useApp() {
 }
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
+  const [lang, setLangState] = useState<"hi" | "en">("hi");
   const [subscriber, setSubscriber] = useState<SubscriberUser | null>(null);
   const [savedSlugs, setSavedSlugs] = useState<string[]>([]);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [modalTab, setModalTab] = useState<"login" | "subscribe" | "register">("subscribe");
+  const [modalTab, setModalTab] = useState<"login" | "subscribe" | "register">("login");
   const [emailInput, setEmailInput] = useState("");
   const [nameInput, setNameInput] = useState("");
   const [usernameInput, setUsernameInput] = useState("");
@@ -54,10 +58,25 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       if (savedRaw) setSavedSlugs(JSON.parse(savedRaw));
       const subRaw = localStorage.getItem(SUBSCRIBER_STORAGE_KEY);
       if (subRaw) setSubscriber(JSON.parse(subRaw));
+      const langRaw = localStorage.getItem(LANG_STORAGE_KEY);
+      if (langRaw === "en" || langRaw === "hi") {
+        setLangState(langRaw);
+        document.documentElement.lang = langRaw;
+      }
     } catch {
       // Ignore storage errors
     }
   }, []);
+
+  const setLang = (nextLang: "hi" | "en") => {
+    setLangState(nextLang);
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, nextLang);
+      document.documentElement.lang = nextLang;
+    } catch {
+      // Ignore
+    }
+  };
 
   const toggleSavedSlug = (slug: string) => {
     setSavedSlugs((prev) => {
@@ -276,6 +295,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <AppContext.Provider
       value={{
+        lang,
+        setLang,
         subscriber,
         savedSlugs,
         toggleSavedSlug,
@@ -424,12 +445,12 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#C81E1E] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#991B1B] disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#016BB7] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#004E89] disabled:opacity-60"
                 >
                   <Smartphone className="h-4 w-4" />
                   {loading
-                    ? "प्रोसेस हो रहा है..."
-                    : "Razorpay UPI से ₹250 में अनलॉक करें"}
+                    ? "साइन इन हो रहा है..."
+                    : "साइन इन करें और सदस्यता लें →"}
                 </button>
                 <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />

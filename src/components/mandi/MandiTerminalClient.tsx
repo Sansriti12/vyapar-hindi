@@ -90,10 +90,10 @@ export function MandiTerminalClient() {
 
         <div className="flex items-center gap-3 text-xs font-bold">
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-800">
-            तेजी: {gainersCount} कमोडिटी
+            तेजी (Rising): {gainersCount} कमोडिटी
           </div>
           <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[#B83232]">
-            नरमी: {declinersCount} कमोडिटी
+            नरमी (Soft): {declinersCount} कमोडिटी
           </div>
         </div>
       </div>

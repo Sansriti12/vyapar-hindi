@@ -11,6 +11,7 @@ import {
   TrendingUp,
   TrendingDown,
 } from "lucide-react";
+import { useApp } from "@/lib/context/AppProviders";
 import type {
   ArticleItem,
   EPaperEdition,
@@ -111,6 +112,8 @@ export function HeroSection({
   mandiRates,
   latestEdition,
 }: HeroSectionProps) {
+  const { lang } = useApp();
+  const isEn = lang === "en";
   const [selectedCity, setSelectedCity] = useState("all");
   const [digestContact, setDigestContact] = useState("");
   const [digestSavedMsg, setDigestSavedMsg] = useState<string | null>(null);
@@ -196,7 +199,7 @@ export function HeroSection({
                   className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]"
                 />
                 <span className="absolute top-3 left-3 rounded-full bg-[#B83232] px-3.5 py-1 text-xs font-bold text-white shadow">
-                  लीड स्टोरी • {leadStory.categoryNameHi}
+                  {isEn ? "Lead Story" : "लीड स्टोरी"} • {leadStory.categoryNameHi}
                 </span>
               </div>
               <div className="p-5 sm:p-7">
@@ -210,7 +213,7 @@ export function HeroSection({
                 {/* 2-Bullet Key Takeaways */}
                 <div className="mt-4 rounded-xl border border-[#C5DDF0] bg-[#F5F9FC] px-4 py-3">
                   <p className="text-xs font-extrabold tracking-wide text-[#016BB7] uppercase">
-                    मुख्य बिंदु
+                    {isEn ? "Key Takeaways" : "मुख्य बिंदु"}
                   </p>
                   <ul className="mt-1.5 space-y-1.5 text-sm leading-snug text-[#1F2937]">
                     {keyTakeaways.map((point, i) => (
@@ -243,10 +246,10 @@ export function HeroSection({
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-sm font-bold text-sky-200">
                 <Newspaper className="h-4 w-4" />
-                आज का ई-पेपर
+                {isEn ? "Today's e-Paper" : "आज का ई-पेपर"}
               </span>
               <span className="rounded bg-white/15 px-2 py-0.5 text-xs font-bold">
-                पेज 1 फ्री
+                {isEn ? "Page 1 Free" : "पेज 1 फ्री"}
               </span>
             </div>
 
@@ -276,7 +279,7 @@ export function HeroSection({
               href="/epaper"
               className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#B83232] px-3 py-2.5 text-sm font-bold text-white transition hover:bg-[#992626]"
             >
-              <span>ई-पेपर पढ़ें (मुफ्त झलक)</span>
+              <span>{isEn ? "Read e-Paper (Free Preview)" : "ई-पेपर पढ़ें (मुफ्त झलक)"}</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -285,7 +288,7 @@ export function HeroSection({
           <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#C5DDF0]">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-extrabold text-[#111827]">
-                प्रमुख मंडी व सर्राफा भाव
+                {isEn ? "Major Mandi & Bullion Rates" : "प्रमुख मंडी व सर्राफा भाव"}
               </h2>
               <select
                 aria-label="मंडी शहर चुनें"
@@ -335,7 +338,7 @@ export function HeroSection({
               href="/mandi-bhav"
               className="mt-3 block border-t border-slate-100 pt-2.5 text-center text-xs font-extrabold text-[#016BB7] hover:underline"
             >
-              पूरा मंडी व सर्राफा टर्मिनल देखें →
+              {isEn ? "View Full Mandi & Bullion Terminal →" : "पूरा मंडी व सर्राफा टर्मिनल देखें →"}
             </Link>
           </div>
 

@@ -12,18 +12,21 @@ export function VideoAndEpaperBand({
   videos?: VideoBriefItem[];
   latestEdition: EPaperEdition;
 }) {
-  const { subscriber, openAuthModal } = useApp();
+  const { subscriber, openAuthModal, lang } = useApp();
+  const isEn = lang === "en";
 
   return (
-    <section className="bg-[#004E89] py-10 text-white">
+    <section className="border-t border-[#C5DDF0] bg-[#F0F6FA] py-10 text-[#111827]">
       <div className="mx-auto max-w-7xl px-3 sm:px-4">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/15 pb-4">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#C5DDF0] pb-4">
           <div>
-            <span className="text-xs font-bold tracking-widest text-sky-200 uppercase">
-              डिजिटल ब्रॉडशीट व सदस्यता
+            <span className="text-xs font-bold tracking-widest text-[#B83232] uppercase">
+              {isEn ? "Digital Broadsheet & Membership" : "डिजिटल ब्रॉडशीट व सदस्यता"}
             </span>
-            <h2 className="mt-1 text-2xl font-extrabold text-white">
-              व्यापार हिंदी ई-पेपर संस्करण और डिजिटल पास
+            <h2 className="mt-1 text-2xl font-extrabold text-[#0B3558]">
+              {isEn
+                ? "Vyapar Hindi e-Paper Edition & Digital Pass"
+                : "व्यापार हिंदी ई-पेपर संस्करण और डिजिटल पास"}
             </h2>
           </div>
           <Link
@@ -31,25 +34,28 @@ export function VideoAndEpaperBand({
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#B83232] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#992626]"
           >
             <Newspaper className="h-4 w-4" />
-            सभी ई-पेपर पृष्ठ देखें
+            {isEn ? "View All e-Paper Pages" : "सभी ई-पेपर पृष्ठ देखें"}
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {/* Left 2 Columns: Compact Authoritative Digital Pass Banner */}
-          <div className="flex flex-col justify-between rounded-2xl border border-white/15 bg-white/10 p-6 backdrop-blur-xs lg:col-span-2">
+          {/* Left 2 Columns: Contrasting White Card */}
+          <div className="flex flex-col justify-between rounded-2xl border border-[#C5DDF0] bg-white p-6 shadow-xs lg:col-span-2">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
                 <ShieldCheck className="h-4 w-4" />
-                सौराष्ट्र ट्रस्ट • डिजिटल सदस्यता
+                {isEn ? "Saurashtra Trust • Digital Pass" : "सौराष्ट्र ट्रस्ट • डिजिटल सदस्यता"}
               </span>
-              <h3 className="mt-3 text-xl font-extrabold text-white sm:text-2xl">
-                हर सप्ताह पूरा व्यापार हिंदी ब्रॉडशीट, टेक्सटाइल विशेषांक और मंडी डेटा
+              <h3 className="mt-3 text-xl font-extrabold text-[#0B3558] sm:text-2xl">
+                {isEn
+                  ? "Weekly Vyapar Hindi Broadsheet, Textile Specials & Mandi Data"
+                  : "हर सप्ताह पूरा व्यापार हिंदी ब्रॉडशीट, टेक्सटाइल विशेषांक और मंडी डेटा"}
               </h3>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-sky-100">
-                प्रिंट लेआउट के साथ साफ़ डिजिटल टेक्स्ट रीडर, दैनिक PDF डाउनलोड और 1 वर्ष का आर्काइव मात्र{" "}
-                <strong className="text-white">₹250/वर्ष</strong> में।
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#4B5563]">
+                {isEn
+                  ? "Clean Digital Text Reader alongside authentic Print View, daily PDF downloads, and a 1-year archive for just ₹250/year."
+                  : "प्रिंट लेआउट के साथ साफ़ डिजिटल टेक्स्ट रीडर, दैनिक PDF डाउनलोड और 1 वर्ष का आर्काइव मात्र ₹250/वर्ष में।"}
               </p>
             </div>
 
@@ -57,44 +63,43 @@ export function VideoAndEpaperBand({
               {subscriber ? (
                 <Link
                   href="/epaper"
-                  className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-extrabold text-[#0B3558] transition hover:bg-[#F0F6FA]"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#016BB7] px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#004E89]"
                 >
-                  <Newspaper className="h-4 w-4 text-[#016BB7]" />
-                  आज का ई-पेपर पढ़ें →
+                  <Newspaper className="h-4 w-4" />
+                  {isEn ? "Read Today's e-Paper →" : "आज का ई-पेपर पढ़ें →"}
                 </Link>
               ) : (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => openAuthModal("subscribe")}
-                    className="rounded-xl bg-[#B83232] px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#992626]"
+                  <Link
+                    href="/subscribe"
+                    className="rounded-xl bg-[#B83232] px-5 py-2.5 text-sm font-extrabold text-white shadow-xs transition hover:bg-[#992626]"
                   >
-                    सदस्यता ₹250/वर्ष लें →
-                  </button>
+                    {isEn ? "Subscribe ₹250/Year →" : "सदस्यता ₹250/वर्ष लें →"}
+                  </Link>
                   <button
                     type="button"
                     onClick={() => openAuthModal("login")}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/20"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#C5DDF0] bg-[#F5F9FC] px-4 py-2.5 text-sm font-bold text-[#0B3558] transition hover:bg-[#E3F0FA]"
                   >
-                    <LogIn className="h-4 w-4" />
-                    लॉगिन / नया अकाउंट
+                    <LogIn className="h-4 w-4 text-[#016BB7]" />
+                    {isEn ? "Sign In / Create Account" : "लॉगिन / नया अकाउंट"}
                   </button>
                 </>
               )}
             </div>
           </div>
 
-          {/* Right Column: Interactive e-Paper Edition Card with Clickable P1-P4 Pills */}
-          <div className="flex flex-col justify-between rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-xs">
+          {/* Right Column: Deep Navy e-Paper Card with Clickable P1-P4 Pills */}
+          <div className="flex flex-col justify-between rounded-2xl bg-[#0B3558] p-5 text-white shadow-sm">
             <div>
               <span className="inline-block rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
-                प्रिंट + डिजिटल टेक्स्ट व्यू
+                {isEn ? "Print + Digital Text View" : "प्रिंट + डिजिटल टेक्स्ट व्यू"}
               </span>
               <h3 className="mt-2.5 text-lg font-extrabold text-white">
                 {latestEdition.displayDateHi} — {latestEdition.cityHi}
               </h3>
               <p className="mt-1 text-xs text-sky-200">
-                {latestEdition.volumeLabel} • {latestEdition.totalPages} पृष्ठ
+                {latestEdition.volumeLabel} • {latestEdition.totalPages} {isEn ? "Pages" : "पृष्ठ"}
               </p>
 
               <div className="mt-4 space-y-2">
@@ -111,7 +116,7 @@ export function VideoAndEpaperBand({
                       {pg.sectionHi}
                     </span>
                     <span className="shrink-0 text-[11px] font-bold text-sky-200">
-                      {pg.isFreePreview ? "मुफ्त झलक" : "पढ़ें →"}
+                      {pg.isFreePreview ? (isEn ? "Free" : "मुफ्त झलक") : (isEn ? "Read →" : "पढ़ें →")}
                     </span>
                   </Link>
                 ))}
@@ -122,7 +127,7 @@ export function VideoAndEpaperBand({
               href="/epaper"
               className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-extrabold text-[#0B3558] transition hover:bg-[#F0F6FA]"
             >
-              इंटरैक्टिव ई-पेपर खोलें →
+              {isEn ? "Open Interactive e-Paper →" : "इंटरैक्टिव ई-पेपर खोलें →"}
             </Link>
           </div>
         </div>

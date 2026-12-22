@@ -35,7 +35,8 @@ const QUICK_SEARCH_CHIPS = [
 export function Header() {
   const pathname = usePathname();
   const router = useRouter();
-  const { subscriber, savedSlugs, openAuthModal, logoutSubscriber } = useApp();
+  const { subscriber, savedSlugs, openAuthModal, logoutSubscriber, lang, setLang } = useApp();
+  const isEn = lang === "en";
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [pubMenuOpen, setPubMenuOpen] = useState(false);
@@ -69,7 +70,7 @@ export function Header() {
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2 text-xs sm:px-4 sm:text-[13px]">
           <div className="no-scrollbar flex min-w-0 items-center gap-3 overflow-x-auto">
             <span className="hidden shrink-0 font-medium text-sky-100 md:inline">
-              सोमवार, 21 दिसंबर, 2026 • मुंबई
+              {isEn ? "Monday, December 21, 2026 • Mumbai" : "सोमवार, 21 दिसंबर, 2026 • मुंबई"}
             </span>
             <span className="inline-flex shrink-0 items-center gap-1 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-emerald-300">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
@@ -117,12 +118,21 @@ export function Header() {
           <div className="relative flex shrink-0 items-center gap-1.5">
             <button
               type="button"
+              onClick={() => setLang(isEn ? "hi" : "en")}
+              className="rounded border border-white/25 bg-white/10 px-2 py-0.5 text-[11px] font-extrabold text-white transition hover:bg-white/20"
+              aria-label={isEn ? "Switch to Hindi" : "Switch to English"}
+              translate="no"
+            >
+              {isEn ? "हिन्दी" : "EN"}
+            </button>
+            <button
+              type="button"
               onClick={() => setSearchOpen(true)}
               className="hidden items-center gap-1 rounded px-2 py-1 text-xs font-medium text-sky-100 hover:bg-white/10 xl:inline-flex"
               aria-label="स्टॉक्स या मंडी खोजें"
             >
               <Search className="h-3.5 w-3.5" />
-              <span>खोज</span>
+              <span>{isEn ? "Search" : "खोज"}</span>
             </button>
             <div className="relative hidden md:block">
               <button
@@ -131,7 +141,7 @@ export function Header() {
                 className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-semibold text-sky-100 hover:bg-white/10"
                 aria-expanded={pubMenuOpen}
               >
-                समूह
+                {isEn ? "Group" : "समूह"}
                 <ChevronDown className="h-3 w-3" />
               </button>
               {pubMenuOpen && (
@@ -158,10 +168,11 @@ export function Header() {
             {savedSlugs.length > 0 && (
               <Link
                 href="/saved"
-                className="hidden items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-sky-100 hover:bg-white/10 sm:inline-flex"
+                translate="no"
+                className="hidden items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-sky-100 hover:bg-white/10 sm:inline-flex"
               >
                 <Bookmark className="h-3.5 w-3.5 text-amber-300" />
-                सेव ({savedSlugs.length})
+                {isEn ? `Saved (${savedSlugs.length})` : `सेव (${savedSlugs.length})`}
               </Link>
             )}
             {subscriber ? (
@@ -176,7 +187,7 @@ export function Header() {
                   className="inline-flex items-center gap-1 rounded bg-white/10 px-2.5 py-1 text-xs font-medium hover:bg-white/20"
                 >
                   <LogOut className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">लॉगआउट</span>
+                  <span className="hidden sm:inline">{isEn ? "Logout" : "लॉगआउट"}</span>
                 </button>
               </div>
             ) : (
@@ -186,15 +197,14 @@ export function Header() {
                   onClick={() => openAuthModal("login")}
                   className="rounded px-2 py-1 text-xs font-semibold text-sky-100 hover:bg-white/10"
                 >
-                  लॉगिन
+                  {isEn ? "Login" : "लॉगिन"}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => openAuthModal("subscribe")}
+                <Link
+                  href="/subscribe"
                   className="rounded-md bg-[#B83232] px-2.5 py-1 text-xs font-bold text-white transition hover:bg-[#992626]"
                 >
-                  सदस्यता ₹250/वर्ष
-                </button>
+                  {isEn ? "Subscribe ₹250/yr" : "सदस्यता ₹250/वर्ष"}
+                </Link>
               </div>
             )}
           </div>
@@ -224,7 +234,7 @@ export function Header() {
                 : "text-[#1F2937] hover:bg-[#F0F6FA] hover:text-[#016BB7]"
             }`}
           >
-            होम
+            {isEn ? "Home" : "होम"}
           </Link>
           {NAV_CATEGORIES.map((cat) => {
             const href = `/category/${cat.slug}`;
@@ -239,7 +249,7 @@ export function Header() {
                     : "text-[#1F2937] hover:bg-[#F0F6FA] hover:text-[#016BB7]"
                 }`}
               >
-                {cat.nameHi}
+                {isEn ? cat.nameEn : cat.nameHi}
               </Link>
             );
           })}
@@ -265,7 +275,7 @@ export function Header() {
             }`}
           >
             <Newspaper className="h-4 w-4" />
-            <span>ई-पेपर</span>
+            <span>{isEn ? "e-Paper" : "ई-पेपर"}</span>
           </Link>
 
           <button
