@@ -48,6 +48,7 @@ export function EpaperViewerClient({
   const [articleFontSize, setArticleFontSize] = useState<15 | 17 | 20>(17);
   const [clipMode, setClipMode] = useState(false);
   const [clipPreviewUrl, setClipPreviewUrl] = useState<string | null>(null);
+  const [clipDownloadUrl, setClipDownloadUrl] = useState<string | null>(null);
   const [clipTitle, setClipTitle] = useState("");
   const [clipZoom, setClipZoom] = useState(1);
   const [lastCropRect, setLastCropRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
@@ -96,6 +97,115 @@ export function EpaperViewerClient({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const detectSmartArticleRect = (
+    img: HTMLImageElement,
+    clickX: number,
+    clickY: number
+  ): { x: number; y: number; w: number; h: number } => {
+    const fallback = {
+      x: Math.max(0, Math.min(36, clickX - 30)),
+      y: Math.max(0, Math.min(46, clickY - 22)),
+      w: 64,
+      h: 54,
+    };
+
+    try {
+      const W = 200;
+      const H = 300;
+      const c = document.createElement("canvas");
+      c.width = W;
+      c.height = H;
+      const ctx = c.getContext("2d");
+      if (!ctx) return fallback;
+      ctx.drawImage(img, 0, 0, W, H);
+      const data = ctx.getImageData(0, 0, W, H).data;
+
+      const isBrightPixel = (px: number, py: number) => {
+        const idx = (py * W + px) * 4;
+        return data[idx] > 236 && data[idx + 1] > 236 && data[idx + 2] > 236;
+      };
+
+      const cx = Math.max(1, Math.min(W - 2, Math.round((clickX / 100) * W)));
+      const cy = Math.max(1, Math.min(H - 2, Math.round((clickY / 100) * H)));
+
+      // Scan left/right from click to find vertical column gutters (white strips)
+      const isColWhite = (x: number, y1: number, y2: number) => {
+        let white = 0;
+        const total = Math.max(1, y2 - y1 + 1);
+        for (let y = y1; y <= y2; y++) {
+          if (isBrightPixel(x, y)) white++;
+        }
+        return white / total > 0.92;
+      };
+
+      const isRowWhite = (y: number, x1: number, x2: number) => {
+        let white = 0;
+        const total = Math.max(1, x2 - x1 + 1);
+        for (let x = x1; x <= x2; x++) {
+          if (isBrightPixel(x, y)) white++;
+        }
+        return white / total > 0.92;
+      };
+
+      const bandY1 = Math.max(0, cy - 22);
+      const bandY2 = Math.min(H - 1, cy + 22);
+
+      let left = Math.max(0, cx - 18);
+      for (let x = cx - 12; x >= Math.max(0, cx - 95); x--) {
+        if (isColWhite(x, bandY1, bandY2) && isColWhite(Math.max(0, x - 1), bandY1, bandY2)) {
+          left = x;
+          break;
+        }
+        left = x;
+      }
+
+      let right = Math.min(W - 1, cx + 18);
+      for (let x = cx + 12; x <= Math.min(W - 1, cx + 95); x++) {
+        if (isColWhite(x, bandY1, bandY2) && isColWhite(Math.min(W - 1, x + 1), bandY1, bandY2)) {
+          right = x;
+          break;
+        }
+        right = x;
+      }
+
+      let top = Math.max(0, cy - 24);
+      for (let y = cy - 14; y >= Math.max(0, cy - 110); y--) {
+        if (isRowWhite(y, left, right) && isRowWhite(Math.max(0, y - 1), left, right)) {
+          top = y;
+          break;
+        }
+        top = y;
+      }
+
+      let bottom = Math.min(H - 1, cy + 24);
+      for (let y = cy + 14; y <= Math.min(H - 1, cy + 125); y++) {
+        if (isRowWhite(y, left, right) && isRowWhite(Math.min(H - 1, y + 1), left, right)) {
+          bottom = y;
+          break;
+        }
+        bottom = y;
+      }
+
+      // Add generous 3% padding and enforce sensible min/max article bounds
+      const xPct = Math.max(0, ((left / W) * 100) - 3);
+      const yPct = Math.max(0, ((top / H) * 100) - 3);
+      const rPct = Math.min(100, ((right / W) * 100) + 3);
+      const bPct = Math.min(100, ((bottom / H) * 100) + 3);
+
+      const wPct = Math.max(46, Math.min(92, rPct - xPct));
+      const hPct = Math.max(38, Math.min(82, bPct - yPct));
+
+      return {
+        x: Math.max(0, Math.min(100 - wPct, xPct)),
+        y: Math.max(0, Math.min(100 - hPct, yPct)),
+        w: wPct,
+        h: hPct,
+      };
+    } catch {
+      return fallback;
+    }
+  };
+
   const cropFromPageImage = async (rectPct: { x: number; y: number; w: number; h: number }) => {
     const img = pageImgRef.current;
     if (!img || !img.naturalWidth || !img.naturalHeight) return;
@@ -105,58 +215,70 @@ export function EpaperViewerClient({
     const sw = Math.max(60, Math.round((rectPct.w / 100) * img.naturalWidth));
     const sh = Math.max(60, Math.round((rectPct.h / 100) * img.naturalHeight));
 
-    const headerH = 56;
-    const footerH = 34;
     const targetW = Math.min(1200, Math.max(640, sw));
     const targetH = Math.round((sh / sw) * targetW);
 
-    const canvas = document.createElement("canvas");
-    canvas.width = targetW;
-    canvas.height = targetH + headerH + footerH;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    const drawToCanvases = (source: CanvasImageSource) => {
+      // 1. Clean article image for unobstructed reading
+      const cleanCanvas = document.createElement("canvas");
+      cleanCanvas.width = targetW;
+      cleanCanvas.height = targetH;
+      const cleanCtx = cleanCanvas.getContext("2d");
+      if (!cleanCtx) return null;
+      cleanCtx.drawImage(source, sx, sy, sw, sh, 0, 0, targetW, targetH);
 
-    const drawHeaderFooter = () => {
-      ctx.fillStyle = "#016BB7";
-      ctx.fillRect(0, 0, targetW, headerH);
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = "bold 20px sans-serif";
-      ctx.fillText(
-        `व्यापार हिंदी • ${edition?.displayDateHi || ""} • पृष्ठ ${currentPage?.pageNumber || 1}`,
-        20,
-        36
-      );
-      ctx.fillStyle = "#0B3558";
-      ctx.fillRect(0, headerH + targetH, targetW, footerH);
-      ctx.fillStyle = "#E0F2FE";
-      ctx.font = "bold 13px sans-serif";
-      ctx.fillText("vyaparhindi.com/epaper • सौराष्ट्र ट्रस्ट प्रकाशन", 20, headerH + targetH + 22);
+      // 2. Watermarked PNG for download
+      const headerH = 52;
+      const footerH = 32;
+      const dlCanvas = document.createElement("canvas");
+      dlCanvas.width = targetW;
+      dlCanvas.height = targetH + headerH + footerH;
+      const dlCtx = dlCanvas.getContext("2d");
+      if (dlCtx) {
+        dlCtx.fillStyle = "#016BB7";
+        dlCtx.fillRect(0, 0, targetW, headerH);
+        dlCtx.fillStyle = "#FFFFFF";
+        dlCtx.font = "bold 20px sans-serif";
+        dlCtx.fillText(
+          `व्यापार हिंदी • ${edition?.displayDateHi || ""} • पृष्ठ ${currentPage?.pageNumber || 1}`,
+          20,
+          34
+        );
+        dlCtx.drawImage(source, sx, sy, sw, sh, 0, headerH, targetW, targetH);
+        dlCtx.fillStyle = "#0B3558";
+        dlCtx.fillRect(0, headerH + targetH, targetW, footerH);
+        dlCtx.fillStyle = "#E0F2FE";
+        dlCtx.font = "bold 13px sans-serif";
+        dlCtx.fillText("vyaparhindi.com/epaper • सौराष्ट्र ट्रस्ट प्रकाशन", 20, headerH + targetH + 21);
+      }
+
+      return {
+        preview: cleanCanvas.toDataURL("image/png"),
+        download: dlCanvas.toDataURL("image/png"),
+      };
     };
 
-    let dataUrl: string | null = null;
+    let result: { preview: string; download: string } | null = null;
     try {
-      drawHeaderFooter();
-      ctx.drawImage(img, sx, sy, sw, sh, 0, headerH, targetW, targetH);
-      dataUrl = canvas.toDataURL("image/png");
+      result = drawToCanvases(img);
     } catch {
       try {
         const res = await fetch(img.currentSrc || img.src);
         const blob = await res.blob();
         const bitmap = await createImageBitmap(blob);
-        drawHeaderFooter();
-        ctx.drawImage(bitmap, sx, sy, sw, sh, 0, headerH, targetW, targetH);
-        dataUrl = canvas.toDataURL("image/png");
+        result = drawToCanvases(bitmap);
         bitmap.close();
       } catch {
-        dataUrl = null;
+        result = null;
       }
     }
 
-    if (dataUrl) {
+    if (result) {
       setLastCropRect(rectPct);
       setClipZoom(1);
       setClipTitle(`${edition?.displayDateHi || ""} — पृष्ठ ${currentPage?.pageNumber || 1} लेख`);
-      setClipPreviewUrl(dataUrl);
+      setClipPreviewUrl(result.preview);
+      setClipDownloadUrl(result.download);
       setClipMode(false);
     } else {
       setFullViewZoom(1.4);
@@ -706,12 +828,13 @@ export function EpaperViewerClient({
                           onMouseUp={() => {
                             if (dragRect && dragRect.w > 4 && dragRect.h > 4) {
                               void cropFromPageImage(dragRect);
-                            } else if (dragStart && currentPage.hotspots.length === 0) {
-                              const boxW = 46;
-                              const boxH = 36;
-                              const x = Math.max(0, Math.min(100 - boxW, dragStart.x - boxW / 2));
-                              const y = Math.max(0, Math.min(100 - boxH, dragStart.y - boxH / 2));
-                              void cropFromPageImage({ x, y, w: boxW, h: boxH });
+                            } else if (dragStart && currentPage.hotspots.length === 0 && pageImgRef.current) {
+                              const smartRect = detectSmartArticleRect(
+                                pageImgRef.current,
+                                dragStart.x,
+                                dragStart.y
+                              );
+                              void cropFromPageImage(smartRect);
                             }
                             setDragStart(null);
                             setDragRect(null);
@@ -1227,8 +1350,16 @@ export function EpaperViewerClient({
                 <img
                   src={clipPreviewUrl}
                   alt={clipTitle}
-                  style={{ width: `${Math.round(clipZoom * 100)}%`, maxWidth: "none" }}
-                  className="mx-auto rounded-lg shadow-xs"
+                  style={
+                    clipZoom === 1
+                      ? undefined
+                      : { width: `${Math.round(clipZoom * 100)}%`, maxWidth: "none" }
+                  }
+                  className={
+                    clipZoom === 1
+                      ? "mx-auto max-h-[66vh] w-auto max-w-full rounded-lg object-contain shadow-xs"
+                      : "mx-auto rounded-lg shadow-xs"
+                  }
                 />
               </div>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
@@ -1236,7 +1367,7 @@ export function EpaperViewerClient({
                   सुझाव: आप माउस से किसी भी खबर पर सटीक बॉक्स खींचकर भी क्लिप कर सकते हैं।
                 </span>
                 <a
-                  href={clipPreviewUrl}
+                  href={clipDownloadUrl || clipPreviewUrl}
                   download={`vyapar-hindi-p${currentPage.pageNumber}-clip.png`}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#016BB7] px-4 py-2 text-xs font-bold text-white hover:bg-[#004E89]"
                 >
