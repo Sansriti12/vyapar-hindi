@@ -371,15 +371,10 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
       }
     }
 
-    if (pagesData.length === 0) {
-      pagesData.push({
-        id: `${editionId}-p1`,
-        pageNumber: 1,
-        sectionHi: "मुख्य पृष्ठ",
-        isFreePreview: true,
-        leadHeadline: `${displayDateHi} — मुख्य पृष्ठ`,
-        secondaryHeadlines: [],
-        imageUrl: null,
+    if (!pdfBuffer || pdfBuffer.length === 0) {
+      return reply.status(400).send({
+        success: false,
+        error: "Please select a valid PDF file to upload.",
       });
     }
 

@@ -46,7 +46,7 @@ export const epaperRoutes: FastifyPluginAsync = async (app) => {
           include: { hotspots: true },
         },
       },
-      orderBy: { editionDate: "desc" },
+      orderBy: [{ editionDate: "desc" }, { createdAt: "desc" }],
       take: 20,
     });
 

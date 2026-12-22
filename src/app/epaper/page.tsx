@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { getEPaperEditions } from "@/lib/data/provider";
 import { EpaperViewerClient } from "@/components/epaper/EpaperViewerClient";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "व्यापार हिंदी ई-पेपर (डिजिटल संस्करण)",
   description:

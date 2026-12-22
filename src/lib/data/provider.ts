@@ -118,13 +118,13 @@ function mapApiArticle(raw: Record<string, unknown>): ArticleItem {
   };
 }
 
-async function fetchBackendJson<T>(path: string): Promise<T | null> {
+async function fetchBackendJson<T>(path: string, noStore = false): Promise<T | null> {
   if (!API_BASE_URL) return null;
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 2000);
     const res = await fetch(`${API_BASE_URL}${path}`, {
-      next: { revalidate: 30 },
+      ...(noStore ? { cache: "no-store" as const } : { next: { revalidate: 30 } }),
       headers: { Accept: "application/json" },
       signal: controller.signal,
     });
@@ -298,7 +298,7 @@ export async function getEPaperEditions(): Promise<{
   const apiRes = await fetchBackendJson<{
     success?: boolean;
     editions?: EPaperEdition[];
-  }>(`/api/v1/epaper/editions?publication=${encodeURIComponent(PUBLICATION_ID)}`);
+  }>(`/api/v1/epaper/editions?publication=${encodeURIComponent(PUBLICATION_ID)}`, true);
 
   return {
     editions:
