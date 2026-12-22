@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Download,
   Eye,
   FileText,
   Lock,
@@ -16,10 +15,8 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
-  Printer,
   Scissors,
   Search,
-  Share2,
   Sparkles,
   Square,
   Sun,
@@ -59,13 +56,10 @@ export function EpaperViewerClient({
   const [issueSearchOpen, setIssueSearchOpen] = useState(false);
   const [issueSearchQuery, setIssueSearchQuery] = useState("");
   const [activeHotspot, setActiveHotspot] = useState<EPaperHotspot | null>(null);
-  const [articleFontSize, setArticleFontSize] = useState<15 | 17 | 20>(17);
+  const [articleFontSize, setArticleFontSize] = useState<16 | 18 | 21>(18);
+  const [articleModalTab, setArticleModalTab] = useState<"text" | "clipping">("text");
+  const [hotspotClippingUrl, setHotspotClippingUrl] = useState<string | null>(null);
   const [clipMode, setClipMode] = useState(false);
-  const [clipPreviewUrl, setClipPreviewUrl] = useState<string | null>(null);
-  const [clipDownloadUrl, setClipDownloadUrl] = useState<string | null>(null);
-  const [clipTitle, setClipTitle] = useState("");
-  const [clipZoom, setClipZoom] = useState(1);
-  const [lastCropRect, setLastCropRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [fullViewOpen, setFullViewOpen] = useState(false);
   const [fullViewZoom, setFullViewZoom] = useState(1.4);
   const pageImgRef = useRef<HTMLImageElement | null>(null);
@@ -102,8 +96,8 @@ export function EpaperViewerClient({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setIssueSearchOpen(false);
+        stopSpeech();
         setActiveHotspot(null);
-        setClipPreviewUrl(null);
         setFullViewOpen(false);
       }
     };
@@ -288,15 +282,75 @@ export function EpaperViewerClient({
     }
 
     if (result) {
-      setLastCropRect(rectPct);
-      setClipZoom(1);
-      setClipTitle(`${edition?.displayDateHi || ""} — पृष्ठ ${currentPage?.pageNumber || 1} लेख`);
-      setClipPreviewUrl(result.preview);
-      setClipDownloadUrl(result.download);
+      setHotspotClippingUrl(result.preview);
       setClipMode(false);
+      setActiveHotspot({
+        id: `clip-${Date.now()}`,
+        xPercent: rectPct.x,
+        yPercent: rectPct.y,
+        widthPercent: rectPct.w,
+        heightPercent: rectPct.h,
+        headline: currentPage?.leadHeadline || `${edition?.displayDateHi || ""} — पृष्ठ ${currentPage?.pageNumber || 1}`,
+        categoryHi: currentPage?.sectionHi || "अखबार कटिंग",
+        bodyParagraphs: [],
+      });
+      setArticleModalTab("clipping");
     } else {
       setFullViewZoom(1.4);
       setFullViewOpen(true);
+    }
+  };
+
+  const cropRectToDataUrl = async (rectPct: { x: number; y: number; w: number; h: number }): Promise<string | null> => {
+    const img = pageImgRef.current;
+    if (!img || !img.naturalWidth || !img.naturalHeight) return null;
+    const sx = Math.max(0, Math.round((rectPct.x / 100) * img.naturalWidth));
+    const sy = Math.max(0, Math.round((rectPct.y / 100) * img.naturalHeight));
+    const sw = Math.max(60, Math.round((rectPct.w / 100) * img.naturalWidth));
+    const sh = Math.max(60, Math.round((rectPct.h / 100) * img.naturalHeight));
+    const targetW = Math.min(1200, Math.max(640, sw));
+    const targetH = Math.round((sh / sw) * targetW);
+
+    const draw = (source: CanvasImageSource) => {
+      const c = document.createElement("canvas");
+      c.width = targetW;
+      c.height = targetH;
+      const ctx = c.getContext("2d");
+      if (!ctx) return null;
+      ctx.drawImage(source, sx, sy, sw, sh, 0, 0, targetW, targetH);
+      return c.toDataURL("image/png");
+    };
+
+    try {
+      return draw(img);
+    } catch {
+      try {
+        const res = await fetch(img.currentSrc || img.src);
+        const blob = await res.blob();
+        const bitmap = await createImageBitmap(blob);
+        const out = draw(bitmap);
+        bitmap.close();
+        return out;
+      } catch {
+        return null;
+      }
+    }
+  };
+
+  const openHotspotArticle = (hs: EPaperHotspot, defaultTab: "text" | "clipping" = "text") => {
+    stopSpeech();
+    setActiveHotspot(hs);
+    setArticleModalTab(hs.bodyParagraphs.length > 0 ? defaultTab : "clipping");
+    setHotspotClippingUrl(null);
+    if (currentPage?.imageUrl) {
+      void cropRectToDataUrl({
+        x: hs.xPercent,
+        y: hs.yPercent,
+        w: hs.widthPercent || 100,
+        h: hs.heightPercent || 100,
+      }).then((url) => {
+        if (url) setHotspotClippingUrl(url);
+      });
     }
   };
 
@@ -376,9 +430,19 @@ export function EpaperViewerClient({
     ctx.font = "bold 16px sans-serif";
     ctx.fillText("vyaparhindi.com/epaper • डिजिटल क्लिप", 36, 523);
 
-    setClipTitle(headline);
-    setClipPreviewUrl(canvas.toDataURL("image/png"));
+    setHotspotClippingUrl(canvas.toDataURL("image/png"));
     setClipMode(false);
+    setActiveHotspot({
+      id: `clip-${Date.now()}`,
+      xPercent: 0,
+      yPercent: 0,
+      widthPercent: 100,
+      heightPercent: 100,
+      headline,
+      categoryHi: currentPage?.sectionHi || "अखबार कटिंग",
+      bodyParagraphs: bodyText ? [bodyText] : [],
+    });
+    setArticleModalTab("clipping");
   };
 
   const toggleFullscreen = async () => {
@@ -666,7 +730,7 @@ export function EpaperViewerClient({
               }`}
             >
               <Scissors className="h-3.5 w-3.5" />
-              <span>क्लिप और शेयर</span>
+              <span>अखबार कटिंग</span>
             </button>
 
             <button
@@ -680,15 +744,6 @@ export function EpaperViewerClient({
               ) : (
                 <Maximize2 className="h-3.5 w-3.5" />
               )}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleDownloadPdf}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">PDF</span>
             </button>
 
             {hasAccess ? (
@@ -1052,9 +1107,9 @@ export function EpaperViewerClient({
                               onClick={(e) => {
                                 e.stopPropagation();
                                 if (clipMode) {
-                                  generateClipImage(hs.headline, hs.bodyParagraphs.join(" "));
+                                  openHotspotArticle(hs, "clipping");
                                 } else {
-                                  setActiveHotspot(hs);
+                                  openHotspotArticle(hs, "text");
                                 }
                               }}
                               style={{
@@ -1076,7 +1131,7 @@ export function EpaperViewerClient({
                             <button
                               type="button"
                               onClick={() =>
-                                setActiveHotspot(
+                                openHotspotArticle(
                                   currentPage.hotspots[0] || {
                                     id: "default-lead",
                                     xPercent: 0,
@@ -1276,12 +1331,12 @@ export function EpaperViewerClient({
         </div>
       )}
 
-      {/* Crop & Share Mode Banner */}
+      {/* Newspaper Clipping Mode Banner */}
       {clipMode && (
         <div className="border-b border-amber-300 bg-amber-50 px-4 py-2.5">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs font-bold text-amber-950">
             <span>
-              क्लिप और डाउनलोड मोड सक्रिय — पृष्ठ पर किसी भी खबर पर क्लिक करें या पूरे पृष्ठ का वॉटरमार्क क्लिप बनाएं:
+              अखबार कटिंग मोड सक्रिय — पृष्ठ पर किसी भी खबर पर क्लिक करें या बॉक्स खींचकर लेख व्यू में पढ़ें:
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -1295,7 +1350,7 @@ export function EpaperViewerClient({
                 }
                 className="rounded-lg bg-[#016BB7] px-3 py-1.5 text-white hover:bg-[#004E89]"
               >
-                वर्तमान पृष्ठ क्लिप करें
+                वर्तमान पृष्ठ देखें
               </button>
               <button
                 type="button"
@@ -1309,111 +1364,261 @@ export function EpaperViewerClient({
         </div>
       )}
 
-      {/* Article Hotspot Clean Text Reader Drawer ("आर्टिकल व्यू") */}
-      {activeHotspot && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between bg-[#0F2942] px-5 py-3.5 text-white">
-              <span className="text-xs font-bold text-sky-300">
-                {activeHotspot.categoryHi} • आर्टिकल व्यू
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => toggleHotspotSpeech(activeHotspot)}
-                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
-                    isSpeaking
-                      ? "bg-[#B83232] text-white"
-                      : "bg-white/15 text-white hover:bg-white/25"
-                  }`}
-                >
-                  {isSpeaking ? (
-                    <>
-                      <Square className="h-3 w-3" />
-                      रोकें
-                    </>
-                  ) : (
-                    <>
-                      <Volume2 className="h-3.5 w-3.5" />
-                      लेख सुनें
-                    </>
-                  )}
-                </button>
-                <div className="flex items-center rounded-md bg-white/10 p-0.5 text-[11px] font-bold">
+      {/* Unified Full-Text & Newspaper Clipping Article View Modal ("लेख व्यू") */}
+      {activeHotspot && (() => {
+        const hotspotsList = currentPage.hotspots;
+        const currentIdx = hotspotsList.findIndex((h) => h.id === activeHotspot.id);
+        const hasPrev = currentIdx > 0;
+        const hasNext = currentIdx >= 0 && currentIdx < hotspotsList.length - 1;
+
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-xs sm:p-5"
+            role="dialog"
+            aria-modal="true"
+          >
+            <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+              {/* Modal Header with Text Reading Controls */}
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0F2942] px-4 py-3 text-white sm:px-5">
+                <span className="text-xs font-extrabold text-sky-300 sm:text-sm">
+                  {activeHotspot.categoryHi} • लेख व्यू
+                </span>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {/* Reading Mode Pill Switch */}
+                  <div className="flex items-center rounded-lg bg-white/10 p-0.5 text-[11px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setArticleModalTab("text")}
+                      className={`rounded-md px-2.5 py-1 transition ${
+                        articleModalTab === "text"
+                          ? "bg-white text-[#0F2942] shadow-xs"
+                          : "text-slate-200 hover:text-white"
+                      }`}
+                    >
+                      टेक्स्ट व्यू
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setArticleModalTab("clipping")}
+                      className={`rounded-md px-2.5 py-1 transition ${
+                        articleModalTab === "clipping"
+                          ? "bg-white text-[#0F2942] shadow-xs"
+                          : "text-slate-200 hover:text-white"
+                      }`}
+                    >
+                      अखबार कटिंग
+                    </button>
+                  </div>
+
+                  {/* Font Size Adjuster: अ- / अ / अ+ (16px, 18px, 21px) */}
+                  <div className="flex items-center rounded-md bg-white/10 p-0.5 text-[11px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setArticleFontSize((f) => (f === 21 ? 18 : 16))
+                      }
+                      className={`rounded px-2 py-0.5 hover:bg-white/15 ${
+                        articleFontSize === 16 ? "bg-white/20" : ""
+                      }`}
+                      aria-label="फ़ॉन्ट छोटा करें"
+                    >
+                      अ-
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setArticleFontSize(18)}
+                      className={`rounded px-2 py-0.5 hover:bg-white/15 ${
+                        articleFontSize === 18 ? "bg-white/20" : ""
+                      }`}
+                      aria-label="फ़ॉन्ट रीसेट करें"
+                    >
+                      अ
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setArticleFontSize((f) => (f === 16 ? 18 : 21))
+                      }
+                      className={`rounded px-2 py-0.5 hover:bg-white/15 ${
+                        articleFontSize === 21 ? "bg-white/20" : ""
+                      }`}
+                      aria-label="फ़ॉन्ट बड़ा करें"
+                    >
+                      अ+
+                    </button>
+                  </div>
+
+                  {/* Audio TTS Button */}
                   <button
                     type="button"
-                    onClick={() =>
-                      setArticleFontSize((f) => (f === 20 ? 17 : 15))
-                    }
-                    className="rounded px-2 py-0.5 hover:bg-white/15"
-                    aria-label="फ़ॉन्ट छोटा करें"
+                    onClick={() => toggleHotspotSpeech(activeHotspot)}
+                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
+                      isSpeaking
+                        ? "bg-[#B83232] text-white"
+                        : "bg-white/15 text-white hover:bg-white/25"
+                    }`}
                   >
-                    अ-
+                    {isSpeaking ? (
+                      <>
+                        <Square className="h-3 w-3" />
+                        रोकें
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="h-3.5 w-3.5" />
+                        लेख सुनें
+                      </>
+                    )}
                   </button>
+
                   <button
                     type="button"
-                    onClick={() =>
-                      setArticleFontSize((f) => (f === 15 ? 17 : 20))
-                    }
-                    className="rounded px-2 py-0.5 hover:bg-white/15"
-                    aria-label="फ़ॉन्ट बड़ा करें"
+                    onClick={() => {
+                      stopSpeech();
+                      setActiveHotspot(null);
+                    }}
+                    aria-label="रीडर बंद करें"
+                    className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white"
                   >
-                    अ+
+                    <X className="h-5 w-5" />
                   </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopSpeech();
-                    setActiveHotspot(null);
-                  }}
-                  aria-label="रीडर बंद करें"
-                  className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white"
-                >
-                  <X className="h-5 w-5" />
-                </button>
               </div>
-            </div>
-            <div className="max-h-[75vh] space-y-4 overflow-y-auto p-6">
-              <h2 className="text-xl font-extrabold leading-snug text-slate-950">
-                {activeHotspot.headline}
-              </h2>
-              {activeHotspot.subHeadline && (
-                <p className="text-sm font-semibold text-slate-600">
-                  {activeHotspot.subHeadline}
-                </p>
-              )}
-              <div
-                style={{ fontSize: `${articleFontSize}px`, lineHeight: 1.8 }}
-                className="space-y-3 text-slate-800"
-              >
-                {activeHotspot.bodyParagraphs.map((p, i) => (
-                  <p key={i}>{p}</p>
-                ))}
+
+              {/* Modal Body */}
+              <div className="flex-1 overflow-y-auto p-5 sm:p-7">
+                {articleModalTab === "text" ? (
+                  <article className="space-y-4">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+                      <span className="rounded-full bg-[#B83232]/10 px-2.5 py-0.5 text-[#B83232]">
+                        {activeHotspot.categoryHi}
+                      </span>
+                      <span className="text-slate-500">
+                        {edition.cityHi} • {edition.displayDateHi} • पृष्ठ {currentPage.pageNumber}
+                      </span>
+                    </div>
+
+                    <h2 className="text-xl font-extrabold leading-snug text-slate-950 sm:text-2xl">
+                      {activeHotspot.headline}
+                    </h2>
+
+                    {activeHotspot.subHeadline && (
+                      <p className="border-l-4 border-[#016BB7] pl-3 text-sm font-semibold leading-relaxed text-slate-700 sm:text-base">
+                        {activeHotspot.subHeadline}
+                      </p>
+                    )}
+
+                    {activeHotspot.imageUrl && (
+                      <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                        <img
+                          src={activeHotspot.imageUrl}
+                          alt={activeHotspot.headline}
+                          className="max-h-72 w-full object-cover"
+                        />
+                      </div>
+                    )}
+
+                    {activeHotspot.bodyParagraphs.length > 0 ? (
+                      <div
+                        style={{ fontSize: `${articleFontSize}px`, lineHeight: 1.8 }}
+                        className="space-y-4 pt-1 text-slate-800"
+                      >
+                        {activeHotspot.bodyParagraphs.map((p, i) => (
+                          <p key={i}>{p}</p>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+                        <p className="font-semibold">
+                          इस क्लिप का डिजिटल टेक्स्ट अभी उपलब्ध नहीं है। आप इसे &ldquo;अखबार कटिंग&rdquo; टैब में स्पष्ट रूप से पढ़ सकते हैं।
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setArticleModalTab("clipping")}
+                          className="mt-2.5 rounded-lg bg-[#016BB7] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#004E89]"
+                        >
+                          अखबार कटिंग देखें →
+                        </button>
+                      </div>
+                    )}
+                  </article>
+                ) : (
+                  <div className="flex flex-col items-center">
+                    <div className="max-h-[60vh] w-full overflow-y-auto rounded-xl border border-slate-200 bg-[#FAF8F3] p-4 text-center">
+                      {hotspotClippingUrl ? (
+                        <img
+                          src={hotspotClippingUrl}
+                          alt={activeHotspot.headline}
+                          className="mx-auto max-h-[56vh] w-auto max-w-full rounded-lg object-contain shadow-xs"
+                        />
+                      ) : currentPage.imageUrl ? (
+                        <img
+                          src={currentPage.imageUrl}
+                          alt={activeHotspot.headline}
+                          className="mx-auto max-h-[56vh] w-auto max-w-full rounded-lg object-contain shadow-xs"
+                        />
+                      ) : (
+                        <div className="mx-auto max-w-xl rounded-lg border border-slate-300 bg-white p-5 text-left shadow-xs">
+                          <div className="border-b-2 border-[#B83232] pb-2 text-xs font-bold text-slate-600">
+                            व्यापार हिंदी • {edition.cityHi} • {edition.displayDateHi} • पृष्ठ {currentPage.pageNumber}
+                          </div>
+                          <h3 className="mt-3 text-lg font-extrabold text-slate-950">
+                            {activeHotspot.headline}
+                          </h3>
+                          {activeHotspot.subHeadline && (
+                            <p className="mt-1 text-sm font-semibold text-slate-600">
+                              {activeHotspot.subHeadline}
+                            </p>
+                          )}
+                          <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-800">
+                            {activeHotspot.bodyParagraphs.map((p, i) => (
+                              <p key={i}>{p}</p>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
-              <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const hl = activeHotspot.headline;
-                    const bd = activeHotspot.bodyParagraphs.join(" ");
-                    setActiveHotspot(null);
-                    generateClipImage(hl, bd);
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50"
-                >
-                  <Scissors className="h-4 w-4" />
-                  क्लिप बनाएं
-                </button>
+
+              {/* Footer Action Bar: Sequential Previous / Next Article Navigation Only */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-6">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={!hasPrev}
+                    onClick={() => hasPrev && openHotspotArticle(hotspotsList[currentIdx - 1], articleModalTab)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    पिछला लेख
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!hasNext}
+                    onClick={() => hasNext && openHotspotArticle(hotspotsList[currentIdx + 1], articleModalTab)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    अगला लेख
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                  {currentIdx >= 0 && (
+                    <span className="hidden text-xs font-semibold text-slate-500 sm:inline">
+                      लेख {currentIdx + 1} / {hotspotsList.length}
+                    </span>
+                  )}
+                </div>
+
                 {activeHotspot.articleSlug && (
                   <Link
                     href={`/article/${activeHotspot.articleSlug}`}
-                    onClick={() => setActiveHotspot(null)}
-                    className="rounded-lg bg-[#0F2942] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#091B2C]"
+                    onClick={() => {
+                      stopSpeech();
+                      setActiveHotspot(null);
+                    }}
+                    className="rounded-lg bg-[#0F2942] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#091B2C]"
                   >
                     वेब आर्टिकल खोलें →
                   </Link>
@@ -1421,8 +1626,8 @@ export function EpaperViewerClient({
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Full-Page Zoomed Broadsheet Lightbox */}
       {fullViewOpen && currentPage.imageUrl && (
@@ -1490,127 +1695,6 @@ export function EpaperViewerClient({
         </div>
       )}
 
-      {/* Clip & Share Preview Modal */}
-      {clipPreviewUrl && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#016BB7] px-5 py-3 text-white">
-              <span className="text-xs font-extrabold sm:text-sm">
-                लेख व्यू — {clipTitle}
-              </span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setClipZoom((z) => Math.max(0.8, +(z - 0.2).toFixed(2)))}
-                  className="rounded bg-white/15 p-1 hover:bg-white/25"
-                  aria-label="ज़ूम आउट"
-                >
-                  <ZoomOut className="h-4 w-4" />
-                </button>
-                <span className="font-mono text-xs font-bold">{Math.round(clipZoom * 100)}%</span>
-                <button
-                  type="button"
-                  onClick={() => setClipZoom((z) => Math.min(2, +(z + 0.2).toFixed(2)))}
-                  className="rounded bg-white/15 p-1 hover:bg-white/25"
-                  aria-label="ज़ूम इन"
-                >
-                  <ZoomIn className="h-4 w-4" />
-                </button>
-                {lastCropRect && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const nextW = Math.min(100, lastCropRect.w + 14);
-                      const nextH = Math.min(100, lastCropRect.h + 14);
-                      const nextX = Math.max(0, Math.min(100 - nextW, lastCropRect.x - 7));
-                      const nextY = Math.max(0, Math.min(100 - nextH, lastCropRect.y - 7));
-                      void cropFromPageImage({ x: nextX, y: nextY, w: nextW, h: nextH });
-                    }}
-                    className="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-bold hover:bg-white/25"
-                  >
-                    क्षेत्र बढ़ाएं +
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setClipPreviewUrl(null);
-                    setFullViewZoom(1.4);
-                    setFullViewOpen(true);
-                  }}
-                  className="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-bold hover:bg-white/25"
-                >
-                  पूरा पृष्ठ
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setClipPreviewUrl(null)}
-                  aria-label="क्लिप बंद करें"
-                  className="rounded p-1 hover:bg-white/15"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-            <div className="p-5">
-              <div className="max-h-[70vh] overflow-auto rounded-xl border border-slate-200 bg-[#FAF8F3] p-2 text-center">
-                <img
-                  src={clipPreviewUrl}
-                  alt={clipTitle}
-                  style={
-                    clipZoom === 1
-                      ? undefined
-                      : { width: `${Math.round(clipZoom * 100)}%`, maxWidth: "none" }
-                  }
-                  className={
-                    clipZoom === 1
-                      ? "mx-auto max-h-[66vh] w-auto max-w-full rounded-lg object-contain shadow-xs"
-                      : "mx-auto rounded-lg shadow-xs"
-                  }
-                />
-              </div>
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-slate-500">
-                  सुझाव: आप माउस से किसी भी खबर पर सटीक बॉक्स खींचकर भी क्लिप कर सकते हैं।
-                </span>
-                <div className="flex flex-wrap items-center gap-2">
-                  <a
-                    href={`https://wa.me/?text=${encodeURIComponent(
-                      `व्यापार हिंदी ई-पेपर (${edition.displayDateHi} • पृष्ठ ${currentPage.pageNumber}): ${clipTitle}\nhttps://epaper.vyaparhindi.com/epaper?page=${currentPage.pageNumber}`
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#16A34A] px-4 py-2 text-xs font-bold text-white hover:bg-[#15803D]"
-                  >
-                    <Share2 className="h-4 w-4" />
-                    WhatsApp शेयर
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => window.print()}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50"
-                  >
-                    <Printer className="h-4 w-4" />
-                    प्रिंट / PDF
-                  </button>
-                  <a
-                    href={clipDownloadUrl || clipPreviewUrl}
-                    download={`vyapar-hindi-p${currentPage.pageNumber}-clip.png`}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#016BB7] px-4 py-2 text-xs font-bold text-white hover:bg-[#004E89]"
-                  >
-                    <Download className="h-4 w-4" />
-                    PNG डाउनलोड करें
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

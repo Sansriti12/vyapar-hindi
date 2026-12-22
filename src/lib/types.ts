@@ -83,6 +83,7 @@ export interface EPaperHotspot {
   headline: string;
   subHeadline?: string;
   categoryHi: string;
+  imageUrl?: string;
   bodyParagraphs: string[];
   articleSlug?: string;
 }
