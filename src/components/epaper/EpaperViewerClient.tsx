@@ -10,7 +10,9 @@ import {
   FileText,
   Lock,
   Maximize2,
+  MessageCircle,
   Minimize2,
+  Scissors,
   Search,
   Sparkles,
   X,
@@ -44,6 +46,10 @@ export function EpaperViewerClient({
   const [issueSearchOpen, setIssueSearchOpen] = useState(false);
   const [issueSearchQuery, setIssueSearchQuery] = useState("");
   const [activeHotspot, setActiveHotspot] = useState<EPaperHotspot | null>(null);
+  const [articleFontSize, setArticleFontSize] = useState<15 | 17 | 20>(17);
+  const [clipMode, setClipMode] = useState(false);
+  const [clipPreviewUrl, setClipPreviewUrl] = useState<string | null>(null);
+  const [clipTitle, setClipTitle] = useState("");
 
   const edition = useMemo(
     () => editions.find((e) => e.id === selectedEditionId) || editions[0],
@@ -76,11 +82,93 @@ export function EpaperViewerClient({
       if (e.key === "Escape") {
         setIssueSearchOpen(false);
         setActiveHotspot(null);
+        setClipPreviewUrl(null);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  const generateClipImage = (headline: string, bodyText: string) => {
+    if (typeof document === "undefined") return;
+    const canvas = document.createElement("canvas");
+    canvas.width = 960;
+    canvas.height = 540;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    // Paper background
+    ctx.fillStyle = "#FAF8F3";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Vyapar Hindi Header Watermark Bar
+    ctx.fillStyle = "#016BB7";
+    ctx.fillRect(0, 0, canvas.width, 74);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "bold 28px sans-serif";
+    ctx.fillText("व्यापार हिंदी • सौराष्ट्र ट्रस्ट प्रकाशन", 32, 46);
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillStyle = "#E0F2FE";
+    ctx.fillText(
+      `${edition?.displayDateHi || "21 दिसंबर, 2026"} • पृष्ठ ${currentPage?.pageNumber || 1}`,
+      610,
+      45
+    );
+
+    // Red accent line
+    ctx.fillStyle = "#B83232";
+    ctx.fillRect(0, 74, canvas.width, 5);
+
+    // Headline
+    ctx.fillStyle = "#111827";
+    ctx.font = "bold 30px sans-serif";
+    const words = headline.split(" ");
+    let line = "";
+    let y = 135;
+    for (const w of words) {
+      const test = line ? `${line} ${w}` : w;
+      if (ctx.measureText(test).width > 880) {
+        ctx.fillText(line, 36, y);
+        line = w;
+        y += 42;
+      } else {
+        line = test;
+      }
+    }
+    if (line) {
+      ctx.fillText(line, 36, y);
+      y += 48;
+    }
+
+    // Body excerpt
+    ctx.fillStyle = "#374151";
+    ctx.font = "20px sans-serif";
+    const bodyWords = bodyText.slice(0, 320).split(" ");
+    let bLine = "";
+    for (const w of bodyWords) {
+      const test = bLine ? `${bLine} ${w}` : w;
+      if (ctx.measureText(test).width > 880) {
+        ctx.fillText(bLine, 36, y);
+        bLine = w;
+        y += 32;
+        if (y > 460) break;
+      } else {
+        bLine = test;
+      }
+    }
+    if (bLine && y <= 460) ctx.fillText(`${bLine}...`, 36, y);
+
+    // Footer watermark
+    ctx.fillStyle = "#0B3558";
+    ctx.fillRect(0, 494, canvas.width, 46);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillText("vyaparhindi.com/epaper • डिजिटल क्लिप", 36, 523);
+
+    setClipTitle(headline);
+    setClipPreviewUrl(canvas.toDataURL("image/png"));
+    setClipMode(false);
+  };
 
   const toggleFullscreen = async () => {
     if (!viewerRef.current) return;
@@ -117,8 +205,8 @@ export function EpaperViewerClient({
       {/* 1. Top Reader Toolbar */}
       <div className="border-b border-slate-200 bg-white px-4 py-3 shadow-xs">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
-          {/* Edition Date Picker */}
-          <div className="flex flex-wrap items-center gap-3">
+          {/* Edition Selector & Interactive Archive Date Picker */}
+          <div className="flex flex-wrap items-center gap-2.5">
             <div className="flex items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5">
               <Calendar className="h-4 w-4 text-[#C81E1E]" />
               <select
@@ -137,7 +225,23 @@ export function EpaperViewerClient({
                 ))}
               </select>
             </div>
-            <span className="hidden text-xs font-medium text-slate-500 md:inline">
+            <input
+              type="date"
+              aria-label="पुरानी तारीख चुनें"
+              value={edition.editionDate}
+              onChange={(e) => {
+                const picked = e.target.value;
+                const match =
+                  editions.find((ed) => ed.editionDate === picked) ||
+                  editions[editions.length - 1];
+                if (match) {
+                  setSelectedEditionId(match.id);
+                  setActivePageNum(1);
+                }
+              }}
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-[#016BB7] focus:outline-none"
+            />
+            <span className="hidden text-xs font-medium text-slate-500 xl:inline">
               {edition.volumeLabel} • {edition.totalPages} पृष्ठ
             </span>
           </div>
@@ -179,15 +283,63 @@ export function EpaperViewerClient({
             </button>
           </div>
 
-          {/* Download + Subscribe CTA */}
-          <div className="flex items-center gap-2">
+          {/* Zoom Presets, Crop & Share, Fullscreen + Subscribe CTA */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="hidden items-center rounded-lg border border-slate-300 bg-slate-50 p-0.5 text-[11px] font-bold sm:flex">
+              {[
+                { label: "75%", val: 0.75 },
+                { label: "100%", val: 1 },
+                { label: "125%", val: 1.25 },
+                { label: "150%", val: 1.5 },
+              ].map((z) => (
+                <button
+                  key={z.label}
+                  type="button"
+                  onClick={() => setZoom(z.val)}
+                  className={`rounded-md px-2 py-1 transition ${
+                    Math.abs(zoom - z.val) < 0.05
+                      ? "bg-[#016BB7] text-white"
+                      : "text-slate-700 hover:bg-white"
+                  }`}
+                >
+                  {z.label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setClipMode((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+                clipMode
+                  ? "border-[#B83232] bg-[#B83232] text-white"
+                  : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
+              }`}
+            >
+              <Scissors className="h-3.5 w-3.5" />
+              <span>क्लिप और शेयर</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
+              aria-label="फुलस्क्रीन टॉगल"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="h-3.5 w-3.5" />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5" />
+              )}
+            </button>
+
             <button
               type="button"
               onClick={handleDownloadPdf}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
             >
               <Download className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Download PDF</span>
+              <span className="hidden md:inline">PDF</span>
             </button>
 
             {hasAccess ? (
@@ -196,13 +348,12 @@ export function EpaperViewerClient({
                 वार्षिक सदस्यता सक्रिय
               </span>
             ) : (
-              <button
-                type="button"
-                onClick={() => openAuthModal("subscribe")}
+              <Link
+                href="/subscribe"
                 className="rounded-lg bg-[#C81E1E] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#991B1B]"
               >
                 ₹250/वर्ष सदस्यता (UPI)
-              </button>
+              </Link>
             )}
           </div>
         </div>
@@ -663,7 +814,40 @@ export function EpaperViewerClient({
         </div>
       )}
 
-      {/* Article Hotspot Clean Text Reader Drawer */}
+      {/* Crop & Share Mode Banner */}
+      {clipMode && (
+        <div className="border-b border-amber-300 bg-amber-50 px-4 py-2.5">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs font-bold text-amber-950">
+            <span>
+              क्लिप और शेयर मोड सक्रिय — पृष्ठ पर किसी भी खबर पर क्लिक करें या पूरे पृष्ठ का वॉटरमार्क क्लिप बनाएं:
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  generateClipImage(
+                    currentPage.leadHeadline,
+                    currentPage.hotspots[0]?.bodyParagraphs?.join(" ") ||
+                      currentPage.secondaryHeadlines.join(" • ")
+                  )
+                }
+                className="rounded-lg bg-[#016BB7] px-3 py-1.5 text-white hover:bg-[#004E89]"
+              >
+                वर्तमान पृष्ठ क्लिप करें
+              </button>
+              <button
+                type="button"
+                onClick={() => setClipMode(false)}
+                className="rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-amber-900"
+              >
+                रद्द करें
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Article Hotspot Clean Text Reader Drawer ("आर्टिकल व्यू") */}
       {activeHotspot && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs"
@@ -673,16 +857,40 @@ export function EpaperViewerClient({
           <div className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl">
             <div className="flex items-center justify-between bg-[#0F2942] px-5 py-3.5 text-white">
               <span className="text-xs font-bold text-sky-300">
-                {activeHotspot.categoryHi} • साफ़ डिजिटल टेक्स्ट रीडर
+                {activeHotspot.categoryHi} • आर्टिकल व्यू
               </span>
-              <button
-                type="button"
-                onClick={() => setActiveHotspot(null)}
-                aria-label="रीडर बंद करें"
-                className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              <div className="flex items-center gap-2">
+                <div className="flex items-center rounded-md bg-white/10 p-0.5 text-[11px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setArticleFontSize((f) => (f === 20 ? 17 : 15))
+                    }
+                    className="rounded px-2 py-0.5 hover:bg-white/15"
+                    aria-label="फ़ॉन्ट छोटा करें"
+                  >
+                    अ-
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setArticleFontSize((f) => (f === 15 ? 17 : 20))
+                    }
+                    className="rounded px-2 py-0.5 hover:bg-white/15"
+                    aria-label="फ़ॉन्ट बड़ा करें"
+                  >
+                    अ+
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveHotspot(null)}
+                  aria-label="रीडर बंद करें"
+                  className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
             </div>
             <div className="max-h-[75vh] space-y-4 overflow-y-auto p-6">
               <h2 className="text-xl font-extrabold leading-snug text-slate-950">
@@ -693,13 +901,40 @@ export function EpaperViewerClient({
                   {activeHotspot.subHeadline}
                 </p>
               )}
-              <div className="space-y-3 text-sm leading-relaxed text-slate-800">
+              <div
+                style={{ fontSize: `${articleFontSize}px`, lineHeight: 1.8 }}
+                className="space-y-3 text-slate-800"
+              >
                 {activeHotspot.bodyParagraphs.map((p, i) => (
                   <p key={i}>{p}</p>
                 ))}
               </div>
-              {activeHotspot.articleSlug && (
-                <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-4">
+              <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-4">
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(
+                    `${activeHotspot.headline}\nhttps://vyaparhindi.com/epaper`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  WhatsApp पर शेयर करें
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const hl = activeHotspot.headline;
+                    const bd = activeHotspot.bodyParagraphs.join(" ");
+                    setActiveHotspot(null);
+                    generateClipImage(hl, bd);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                >
+                  <Scissors className="h-4 w-4" />
+                  क्लिप बनाएं
+                </button>
+                {activeHotspot.articleSlug && (
                   <Link
                     href={`/article/${activeHotspot.articleSlug}`}
                     onClick={() => setActiveHotspot(null)}
@@ -707,8 +942,61 @@ export function EpaperViewerClient({
                   >
                     वेब आर्टिकल खोलें →
                   </Link>
-                </div>
-              )}
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Clip & Share Preview Modal */}
+      {clipPreviewUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between bg-[#016BB7] px-5 py-3 text-white">
+              <span className="text-xs font-extrabold sm:text-sm">
+                क्लिप और शेयर — व्यापार हिंदी वॉटरमार्क प्रीव्यू
+              </span>
+              <button
+                type="button"
+                onClick={() => setClipPreviewUrl(null)}
+                aria-label="क्लिप बंद करें"
+                className="rounded p-1 hover:bg-white/15"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="p-5">
+              <img
+                src={clipPreviewUrl}
+                alt={clipTitle}
+                className="w-full rounded-xl border border-slate-200 shadow-xs"
+              />
+              <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(
+                    `${clipTitle}\nhttps://vyaparhindi.com/epaper`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  WhatsApp पर शेयर करें
+                </a>
+                <a
+                  href={clipPreviewUrl}
+                  download={`vyapar-hindi-p${currentPage.pageNumber}-clip.png`}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#016BB7] px-4 py-2 text-xs font-bold text-white hover:bg-[#004E89]"
+                >
+                  <Download className="h-4 w-4" />
+                  PNG डाउनलोड करें
+                </a>
+              </div>
             </div>
           </div>
         </div>
