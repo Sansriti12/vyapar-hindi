@@ -127,8 +127,22 @@ export function AdminDashboardClient() {
   const [savingArticle, setSavingArticle] = useState(false);
 
   // e-Paper Upload State
-  const [epDate, setEpDate] = useState(new Date().toISOString().slice(0, 10));
-  const [epDisplayDate, setEpDisplayDate] = useState("15 December 2026");
+  const formatHiDate = (iso: string) => {
+    try {
+      const [y, m, d] = iso.split("-").map(Number);
+      if (!y || !m || !d) return iso;
+      return new Intl.DateTimeFormat("hi-IN", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }).format(new Date(Date.UTC(y, m - 1, d)));
+    } catch {
+      return iso;
+    }
+  };
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const [epDate, setEpDate] = useState(todayIso);
+  const [epDisplayDate, setEpDisplayDate] = useState(() => formatHiDate(todayIso));
   const [epCity, setEpCity] = useState("Mumbai Edition");
   const [epVolume, setEpVolume] = useState("Vol : 40, Issue : 37");
   const [epFile, setEpFile] = useState<File | null>(null);
@@ -713,7 +727,11 @@ export function AdminDashboardClient() {
               <input
                 type="date"
                 value={epDate}
-                onChange={(e) => setEpDate(e.target.value)}
+                onChange={(e) => {
+                  const nextIso = e.target.value;
+                  setEpDate(nextIso);
+                  setEpDisplayDate(formatHiDate(nextIso));
+                }}
                 className="w-full rounded-lg border border-[#C5DDF0] px-3 py-2 text-sm"
               />
             </div>

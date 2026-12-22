@@ -11,9 +11,15 @@ import { getSiteUrl } from "@/lib/utils";
 export default async function HomePage() {
   const bundle = await getHomepageBundle();
   const siteUrl = getSiteUrl();
+  const todayHi = new Intl.DateTimeFormat("hi-IN", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date());
   const syncedEdition = {
     ...bundle.latestEdition,
-    displayDateHi: "21 दिसंबर, 2026",
+    displayDateHi: todayHi,
   };
   const heroSlugs = [
     bundle.leadStory.slug,

@@ -49,6 +49,11 @@ export function EpaperViewerClient({
   const [clipMode, setClipMode] = useState(false);
   const [clipPreviewUrl, setClipPreviewUrl] = useState<string | null>(null);
   const [clipTitle, setClipTitle] = useState("");
+  const [fullViewOpen, setFullViewOpen] = useState(false);
+  const [fullViewZoom, setFullViewZoom] = useState(1.4);
+  const pageImgRef = useRef<HTMLImageElement | null>(null);
+  const [dragStart, setDragStart] = useState<{ x: number; y: number } | null>(null);
+  const [dragRect, setDragRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
 
   const edition = useMemo(
     () => editions.find((e) => e.id === selectedEditionId) || editions[0],
@@ -82,11 +87,54 @@ export function EpaperViewerClient({
         setIssueSearchOpen(false);
         setActiveHotspot(null);
         setClipPreviewUrl(null);
+        setFullViewOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  const cropFromPageImage = (rectPct: { x: number; y: number; w: number; h: number }) => {
+    const img = pageImgRef.current;
+    if (!img || !img.naturalWidth || !img.naturalHeight) return;
+
+    const sx = Math.max(0, Math.round((rectPct.x / 100) * img.naturalWidth));
+    const sy = Math.max(0, Math.round((rectPct.y / 100) * img.naturalHeight));
+    const sw = Math.max(40, Math.round((rectPct.w / 100) * img.naturalWidth));
+    const sh = Math.max(40, Math.round((rectPct.h / 100) * img.naturalHeight));
+
+    const headerH = 56;
+    const footerH = 34;
+    const targetW = Math.min(1100, Math.max(520, sw));
+    const targetH = Math.round((sh / sw) * targetW);
+
+    const canvas = document.createElement("canvas");
+    canvas.width = targetW;
+    canvas.height = targetH + headerH + footerH;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.fillStyle = "#016BB7";
+    ctx.fillRect(0, 0, targetW, headerH);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "bold 20px sans-serif";
+    ctx.fillText(
+      `व्यापार हिंदी • ${edition?.displayDateHi || ""} • पृष्ठ ${currentPage?.pageNumber || 1}`,
+      20,
+      36
+    );
+    ctx.drawImage(img, sx, sy, sw, sh, 0, headerH, targetW, targetH);
+
+    ctx.fillStyle = "#0B3558";
+    ctx.fillRect(0, headerH + targetH, targetW, footerH);
+    ctx.fillStyle = "#E0F2FE";
+    ctx.font = "bold 13px sans-serif";
+    ctx.fillText("vyaparhindi.com/epaper • सौराष्ट्र ट्रस्ट प्रकाशन", 20, headerH + targetH + 22);
+
+    setClipTitle(`${edition?.displayDateHi || ""} — पृष्ठ ${currentPage?.pageNumber || 1} क्लिप`);
+    setClipPreviewUrl(canvas.toDataURL("image/png"));
+    setClipMode(false);
+  };
 
   const generateClipImage = (headline: string, bodyText: string) => {
     if (typeof document === "undefined") return;
@@ -584,27 +632,101 @@ export function EpaperViewerClient({
                         />
                       </div>
                     ) : currentPage.imageUrl ? (
-                      <div className="relative overflow-hidden rounded-lg border border-slate-200 bg-white">
-                        <img
-                          src={currentPage.imageUrl}
-                          alt={`${edition.displayDateHi} पृष्ठ ${currentPage.pageNumber}`}
-                          className="h-auto w-full object-contain"
-                        />
-                        {currentPage.hotspots.map((hs) => (
+                      <div className="space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C5DDF0] bg-[#F0F6FA] px-3 py-2 text-xs">
+                          <span className="font-semibold text-[#0B3558]">
+                            {clipMode
+                              ? "माउस से किसी भी खबर पर बॉक्स खींचकर क्लिप करें"
+                              : "पूर्ण व्यू में पढ़ने के लिए पृष्ठ पर क्लिक करें या क्षेत्र खींचकर क्लिप बनाएं"}
+                          </span>
                           <button
-                            key={hs.id}
                             type="button"
-                            onClick={() => setActiveHotspot(hs)}
-                            style={{
-                              left: `${hs.xPercent}%`,
-                              top: `${hs.yPercent}%`,
-                              width: `${hs.widthPercent}%`,
-                              height: `${hs.heightPercent}%`,
+                            onClick={() => {
+                              setFullViewZoom(1.4);
+                              setFullViewOpen(true);
                             }}
-                            title={hs.headline}
-                            className="absolute border-2 border-transparent bg-amber-400/10 transition hover:border-[#B83232] hover:bg-amber-400/25"
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#016BB7] px-3 py-1 font-bold text-white hover:bg-[#004E89]"
+                          >
+                            <Maximize2 className="h-3.5 w-3.5" />
+                            पूर्ण पृष्ठ ज़ूम व्यू
+                          </button>
+                        </div>
+
+                        <div
+                          className={`relative overflow-hidden rounded-lg border border-slate-200 bg-white select-none ${
+                            clipMode ? "cursor-crosshair" : "cursor-zoom-in"
+                          }`}
+                          onMouseDown={(e) => {
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            const x = ((e.clientX - rect.left) / rect.width) * 100;
+                            const y = ((e.clientY - rect.top) / rect.height) * 100;
+                            setDragStart({ x, y });
+                            setDragRect({ x, y, w: 0, h: 0 });
+                          }}
+                          onMouseMove={(e) => {
+                            if (!dragStart) return;
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            const curX = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+                            const curY = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+                            setDragRect({
+                              x: Math.min(dragStart.x, curX),
+                              y: Math.min(dragStart.y, curY),
+                              w: Math.abs(curX - dragStart.x),
+                              h: Math.abs(curY - dragStart.y),
+                            });
+                          }}
+                          onMouseUp={() => {
+                            if (dragRect && dragRect.w > 4 && dragRect.h > 4) {
+                              cropFromPageImage(dragRect);
+                            } else if (!clipMode && currentPage.hotspots.length === 0) {
+                              setFullViewZoom(1.4);
+                              setFullViewOpen(true);
+                            }
+                            setDragStart(null);
+                            setDragRect(null);
+                          }}
+                        >
+                          <img
+                            ref={pageImgRef}
+                            src={currentPage.imageUrl}
+                            alt={`${edition.displayDateHi} पृष्ठ ${currentPage.pageNumber}`}
+                            draggable={false}
+                            className="h-auto w-full object-contain"
                           />
-                        ))}
+                          {dragRect && dragRect.w > 1 && dragRect.h > 1 && (
+                            <div
+                              style={{
+                                left: `${dragRect.x}%`,
+                                top: `${dragRect.y}%`,
+                                width: `${dragRect.w}%`,
+                                height: `${dragRect.h}%`,
+                              }}
+                              className="pointer-events-none absolute border-2 border-[#B83232] bg-[#016BB7]/15"
+                            />
+                          )}
+                          {currentPage.hotspots.map((hs) => (
+                            <button
+                              key={hs.id}
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (clipMode) {
+                                  generateClipImage(hs.headline, hs.bodyParagraphs.join(" "));
+                                } else {
+                                  setActiveHotspot(hs);
+                                }
+                              }}
+                              style={{
+                                left: `${hs.xPercent}%`,
+                                top: `${hs.yPercent}%`,
+                                width: `${hs.widthPercent}%`,
+                                height: `${hs.heightPercent}%`,
+                              }}
+                              title={hs.headline}
+                              className="absolute border-2 border-transparent bg-amber-400/10 transition hover:border-[#B83232] hover:bg-amber-400/25"
+                            />
+                          ))}
+                        </div>
                       </div>
                     ) : (
                       <div className="space-y-5">
@@ -933,6 +1055,72 @@ export function EpaperViewerClient({
                 )}
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Full-Page Zoomed Broadsheet Lightbox */}
+      {fullViewOpen && currentPage.imageUrl && (
+        <div
+          className="fixed inset-0 z-50 flex flex-col bg-slate-950/90 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="flex items-center justify-between border-b border-white/15 bg-[#0B3558] px-4 py-3 text-white">
+            <div className="text-xs font-extrabold sm:text-sm">
+              {edition.displayDateHi} — पृष्ठ {currentPage.pageNumber}/{edition.totalPages} ({currentPage.sectionHi})
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setFullViewZoom((z) => Math.max(1, +(z - 0.25).toFixed(2)))}
+                className="rounded-lg bg-white/10 p-1.5 hover:bg-white/20"
+                aria-label="ज़ूम आउट"
+              >
+                <ZoomOut className="h-4 w-4" />
+              </button>
+              <span className="font-mono text-xs font-bold">{Math.round(fullViewZoom * 100)}%</span>
+              <button
+                type="button"
+                onClick={() => setFullViewZoom((z) => Math.min(2.4, +(z + 0.25).toFixed(2)))}
+                className="rounded-lg bg-white/10 p-1.5 hover:bg-white/20"
+                aria-label="ज़ूम इन"
+              >
+                <ZoomIn className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                disabled={activePageNum <= 1}
+                onClick={() => setActivePageNum((p) => Math.max(1, p - 1))}
+                className="rounded-lg bg-white/10 px-2.5 py-1 text-xs font-bold hover:bg-white/20 disabled:opacity-40"
+              >
+                ← Prev
+              </button>
+              <button
+                type="button"
+                disabled={activePageNum >= edition.pages.length}
+                onClick={() => setActivePageNum((p) => Math.min(edition.pages.length, p + 1))}
+                className="rounded-lg bg-white/10 px-2.5 py-1 text-xs font-bold hover:bg-white/20 disabled:opacity-40"
+              >
+                Next →
+              </button>
+              <button
+                type="button"
+                onClick={() => setFullViewOpen(false)}
+                aria-label="बंद करें"
+                className="rounded-lg bg-[#B83232] p-1.5 text-white hover:bg-[#992626]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+          <div className="flex-1 overflow-auto p-4 text-center">
+            <img
+              src={currentPage.imageUrl}
+              alt={`${edition.displayDateHi} पृष्ठ ${currentPage.pageNumber}`}
+              style={{ width: `${Math.round(fullViewZoom * 100)}%`, maxWidth: "none" }}
+              className="mx-auto rounded-lg bg-white shadow-2xl"
+            />
           </div>
         </div>
       )}

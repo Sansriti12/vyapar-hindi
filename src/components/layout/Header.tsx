@@ -70,7 +70,14 @@ export function Header() {
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2 text-xs sm:px-4 sm:text-[13px]">
           <div className="no-scrollbar flex min-w-0 items-center gap-3 overflow-x-auto">
             <span className="hidden shrink-0 font-medium text-sky-100 md:inline">
-              {isEn ? "Monday, December 21, 2026 • Mumbai" : "सोमवार, 21 दिसंबर, 2026 • मुंबई"}
+              {new Intl.DateTimeFormat(isEn ? "en-IN" : "hi-IN", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                timeZone: "Asia/Kolkata",
+              }).format(new Date())}{" "}
+              • {isEn ? "Mumbai" : "मुंबई"}
             </span>
             <span className="inline-flex shrink-0 items-center gap-1 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-emerald-300">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
