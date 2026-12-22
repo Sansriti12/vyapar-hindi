@@ -49,6 +49,8 @@ export function EpaperViewerClient({
   const [clipMode, setClipMode] = useState(false);
   const [clipPreviewUrl, setClipPreviewUrl] = useState<string | null>(null);
   const [clipTitle, setClipTitle] = useState("");
+  const [clipZoom, setClipZoom] = useState(1);
+  const [lastCropRect, setLastCropRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [fullViewOpen, setFullViewOpen] = useState(false);
   const [fullViewZoom, setFullViewZoom] = useState(1.4);
   const pageImgRef = useRef<HTMLImageElement | null>(null);
@@ -94,18 +96,18 @@ export function EpaperViewerClient({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const cropFromPageImage = (rectPct: { x: number; y: number; w: number; h: number }) => {
+  const cropFromPageImage = async (rectPct: { x: number; y: number; w: number; h: number }) => {
     const img = pageImgRef.current;
     if (!img || !img.naturalWidth || !img.naturalHeight) return;
 
     const sx = Math.max(0, Math.round((rectPct.x / 100) * img.naturalWidth));
     const sy = Math.max(0, Math.round((rectPct.y / 100) * img.naturalHeight));
-    const sw = Math.max(40, Math.round((rectPct.w / 100) * img.naturalWidth));
-    const sh = Math.max(40, Math.round((rectPct.h / 100) * img.naturalHeight));
+    const sw = Math.max(60, Math.round((rectPct.w / 100) * img.naturalWidth));
+    const sh = Math.max(60, Math.round((rectPct.h / 100) * img.naturalHeight));
 
     const headerH = 56;
     const footerH = 34;
-    const targetW = Math.min(1100, Math.max(520, sw));
+    const targetW = Math.min(1200, Math.max(640, sw));
     const targetH = Math.round((sh / sw) * targetW);
 
     const canvas = document.createElement("canvas");
@@ -114,26 +116,52 @@ export function EpaperViewerClient({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    ctx.fillStyle = "#016BB7";
-    ctx.fillRect(0, 0, targetW, headerH);
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "bold 20px sans-serif";
-    ctx.fillText(
-      `व्यापार हिंदी • ${edition?.displayDateHi || ""} • पृष्ठ ${currentPage?.pageNumber || 1}`,
-      20,
-      36
-    );
-    ctx.drawImage(img, sx, sy, sw, sh, 0, headerH, targetW, targetH);
+    const drawHeaderFooter = () => {
+      ctx.fillStyle = "#016BB7";
+      ctx.fillRect(0, 0, targetW, headerH);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "bold 20px sans-serif";
+      ctx.fillText(
+        `व्यापार हिंदी • ${edition?.displayDateHi || ""} • पृष्ठ ${currentPage?.pageNumber || 1}`,
+        20,
+        36
+      );
+      ctx.fillStyle = "#0B3558";
+      ctx.fillRect(0, headerH + targetH, targetW, footerH);
+      ctx.fillStyle = "#E0F2FE";
+      ctx.font = "bold 13px sans-serif";
+      ctx.fillText("vyaparhindi.com/epaper • सौराष्ट्र ट्रस्ट प्रकाशन", 20, headerH + targetH + 22);
+    };
 
-    ctx.fillStyle = "#0B3558";
-    ctx.fillRect(0, headerH + targetH, targetW, footerH);
-    ctx.fillStyle = "#E0F2FE";
-    ctx.font = "bold 13px sans-serif";
-    ctx.fillText("vyaparhindi.com/epaper • सौराष्ट्र ट्रस्ट प्रकाशन", 20, headerH + targetH + 22);
+    let dataUrl: string | null = null;
+    try {
+      drawHeaderFooter();
+      ctx.drawImage(img, sx, sy, sw, sh, 0, headerH, targetW, targetH);
+      dataUrl = canvas.toDataURL("image/png");
+    } catch {
+      try {
+        const res = await fetch(img.currentSrc || img.src);
+        const blob = await res.blob();
+        const bitmap = await createImageBitmap(blob);
+        drawHeaderFooter();
+        ctx.drawImage(bitmap, sx, sy, sw, sh, 0, headerH, targetW, targetH);
+        dataUrl = canvas.toDataURL("image/png");
+        bitmap.close();
+      } catch {
+        dataUrl = null;
+      }
+    }
 
-    setClipTitle(`${edition?.displayDateHi || ""} — पृष्ठ ${currentPage?.pageNumber || 1} क्लिप`);
-    setClipPreviewUrl(canvas.toDataURL("image/png"));
-    setClipMode(false);
+    if (dataUrl) {
+      setLastCropRect(rectPct);
+      setClipZoom(1);
+      setClipTitle(`${edition?.displayDateHi || ""} — पृष्ठ ${currentPage?.pageNumber || 1} लेख`);
+      setClipPreviewUrl(dataUrl);
+      setClipMode(false);
+    } else {
+      setFullViewZoom(1.4);
+      setFullViewOpen(true);
+    }
   };
 
   const generateClipImage = (headline: string, bodyText: string) => {
@@ -677,10 +705,13 @@ export function EpaperViewerClient({
                           }}
                           onMouseUp={() => {
                             if (dragRect && dragRect.w > 4 && dragRect.h > 4) {
-                              cropFromPageImage(dragRect);
-                            } else if (!clipMode && currentPage.hotspots.length === 0) {
-                              setFullViewZoom(1.4);
-                              setFullViewOpen(true);
+                              void cropFromPageImage(dragRect);
+                            } else if (dragStart && currentPage.hotspots.length === 0) {
+                              const boxW = 46;
+                              const boxH = 36;
+                              const x = Math.max(0, Math.min(100 - boxW, dragStart.x - boxW / 2));
+                              const y = Math.max(0, Math.min(100 - boxH, dragStart.y - boxH / 2));
+                              void cropFromPageImage({ x, y, w: boxW, h: boxH });
                             }
                             setDragStart(null);
                             setDragRect(null);
@@ -1132,27 +1163,78 @@ export function EpaperViewerClient({
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between bg-[#016BB7] px-5 py-3 text-white">
+          <div className="w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#016BB7] px-5 py-3 text-white">
               <span className="text-xs font-extrabold sm:text-sm">
-                क्लिप और डाउनलोड — व्यापार हिंदी वॉटरमार्क प्रीव्यू
+                लेख व्यू — {clipTitle}
               </span>
-              <button
-                type="button"
-                onClick={() => setClipPreviewUrl(null)}
-                aria-label="क्लिप बंद करें"
-                className="rounded p-1 hover:bg-white/15"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setClipZoom((z) => Math.max(0.8, +(z - 0.2).toFixed(2)))}
+                  className="rounded bg-white/15 p-1 hover:bg-white/25"
+                  aria-label="ज़ूम आउट"
+                >
+                  <ZoomOut className="h-4 w-4" />
+                </button>
+                <span className="font-mono text-xs font-bold">{Math.round(clipZoom * 100)}%</span>
+                <button
+                  type="button"
+                  onClick={() => setClipZoom((z) => Math.min(2, +(z + 0.2).toFixed(2)))}
+                  className="rounded bg-white/15 p-1 hover:bg-white/25"
+                  aria-label="ज़ूम इन"
+                >
+                  <ZoomIn className="h-4 w-4" />
+                </button>
+                {lastCropRect && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextW = Math.min(100, lastCropRect.w + 14);
+                      const nextH = Math.min(100, lastCropRect.h + 14);
+                      const nextX = Math.max(0, Math.min(100 - nextW, lastCropRect.x - 7));
+                      const nextY = Math.max(0, Math.min(100 - nextH, lastCropRect.y - 7));
+                      void cropFromPageImage({ x: nextX, y: nextY, w: nextW, h: nextH });
+                    }}
+                    className="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-bold hover:bg-white/25"
+                  >
+                    क्षेत्र बढ़ाएं +
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setClipPreviewUrl(null);
+                    setFullViewZoom(1.4);
+                    setFullViewOpen(true);
+                  }}
+                  className="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-bold hover:bg-white/25"
+                >
+                  पूरा पृष्ठ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setClipPreviewUrl(null)}
+                  aria-label="क्लिप बंद करें"
+                  className="rounded p-1 hover:bg-white/15"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
             <div className="p-5">
-              <img
-                src={clipPreviewUrl}
-                alt={clipTitle}
-                className="w-full rounded-xl border border-slate-200 shadow-xs"
-              />
-              <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+              <div className="max-h-[70vh] overflow-auto rounded-xl border border-slate-200 bg-[#FAF8F3] p-2 text-center">
+                <img
+                  src={clipPreviewUrl}
+                  alt={clipTitle}
+                  style={{ width: `${Math.round(clipZoom * 100)}%`, maxWidth: "none" }}
+                  className="mx-auto rounded-lg shadow-xs"
+                />
+              </div>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs text-slate-500">
+                  सुझाव: आप माउस से किसी भी खबर पर सटीक बॉक्स खींचकर भी क्लिप कर सकते हैं।
+                </span>
                 <a
                   href={clipPreviewUrl}
                   download={`vyapar-hindi-p${currentPage.pageNumber}-clip.png`}
