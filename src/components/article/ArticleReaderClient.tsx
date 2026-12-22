@@ -662,7 +662,7 @@ export function ArticleReaderClient({
                     लाइव मंडी मिनी-टिकर
                   </h3>
                   <Link
-                    href="/category/commodity"
+                    href="/mandi-bhav"
                     className="text-xs font-bold text-[#016BB7] hover:underline"
                   >
                     सभी भाव →

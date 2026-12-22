@@ -98,7 +98,7 @@ export function Header() {
             </div>
             <div className="hidden items-center gap-2 border-l border-white/20 pl-3 2xl:flex">
               <Link
-                href="/category/commodity"
+                href="/mandi-bhav"
                 className="whitespace-nowrap text-sky-100 hover:text-white hover:underline"
               >
                 <span className="font-semibold text-amber-300">मंडी:</span>{" "}
@@ -106,7 +106,7 @@ export function Header() {
               </Link>
               <span className="text-white/40">•</span>
               <Link
-                href="/category/commodity"
+                href="/mandi-bhav"
                 className="whitespace-nowrap text-sky-100 hover:text-white hover:underline"
               >
                 कपास {MANDI_COMMODITY_RATES[2].rate}

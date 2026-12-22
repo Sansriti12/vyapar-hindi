@@ -331,6 +331,12 @@ export function HeroSection({
                 </div>
               ))}
             </div>
+            <Link
+              href="/mandi-bhav"
+              className="mt-3 block border-t border-slate-100 pt-2.5 text-center text-xs font-extrabold text-[#016BB7] hover:underline"
+            >
+              पूरा मंडी व सर्राफा टर्मिनल देखें →
+            </Link>
           </div>
 
           {/* Inline WhatsApp / Email Quick-Subscribe */}
