@@ -4,16 +4,26 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Calendar,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Download,
+  Eye,
   FileText,
   Lock,
   Maximize2,
   Minimize2,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Printer,
   Scissors,
   Search,
+  Share2,
   Sparkles,
+  Square,
+  Sun,
+  Volume2,
   X,
   ZoomIn,
   ZoomOut,
@@ -41,6 +51,10 @@ export function EpaperViewerClient({
   const [activePageNum, setActivePageNum] = useState(initialPage);
   const [viewMode, setViewMode] = useState<"print" | "digital" | "daily-pdf">("print");
   const [zoom, setZoom] = useState(1);
+  const [fitMode, setFitMode] = useState<"custom" | "width" | "page">("width");
+  const [readerTheme, setReaderTheme] = useState<"original" | "sepia" | "dark">("original");
+  const [filmstripOpen, setFilmstripOpen] = useState(true);
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [issueSearchOpen, setIssueSearchOpen] = useState(false);
   const [issueSearchQuery, setIssueSearchQuery] = useState("");
@@ -392,15 +406,61 @@ export function EpaperViewerClient({
     );
   };
 
+  const stopSpeech = () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsSpeaking(false);
+  };
+
+  const toggleHotspotSpeech = (hotspot: EPaperHotspot) => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    if (isSpeaking) {
+      stopSpeech();
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const text = `${hotspot.headline}. ${hotspot.subHeadline || ""} ${hotspot.bodyParagraphs.join(" ")}`;
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "hi-IN";
+    utter.rate = 1;
+    utter.onend = () => setIsSpeaking(false);
+    utter.onerror = () => setIsSpeaking(false);
+    setIsSpeaking(true);
+    window.speechSynthesis.speak(utter);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
   if (!edition || !currentPage) return null;
 
+  const readerShellBg =
+    readerTheme === "dark"
+      ? "bg-slate-950 text-slate-100"
+      : readerTheme === "sepia"
+      ? "bg-[#F4ECD8] text-[#3B2F2F]"
+      : "bg-[#FAF8F3] text-slate-900";
+
+  const broadsheetContainerClass =
+    readerTheme === "dark"
+      ? "border-slate-700 bg-slate-900 text-slate-100"
+      : readerTheme === "sepia"
+      ? "border-amber-900/20 bg-[#FBF5E6] text-[#2F241D]"
+      : "border-slate-300 bg-[#FFFEFA] text-slate-900";
+
   return (
-    <div ref={viewerRef} className="min-h-[calc(100vh-110px)] bg-[#FAF8F3] pb-28">
+    <div ref={viewerRef} className={`min-h-[calc(100vh-110px)] pb-28 transition-colors ${readerShellBg}`}>
       <h1 className="sr-only">
         व्यापार हिंदी ई-पेपर — {edition.displayDateHi} ({currentPage.sectionHi})
       </h1>
-      {/* 1. Top Reader Toolbar */}
-      <div className="border-b border-slate-200 bg-white px-4 py-3 shadow-xs">
+      {/* 1. Floating Glassmorphic Top Reader Toolbar */}
+      <div className="sticky top-[56px] z-30 border-b border-slate-200/80 bg-white/90 px-4 py-2.5 text-slate-900 shadow-xs backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
           {/* Edition Selector & Interactive Archive Date Picker */}
           <div className="flex flex-wrap items-center gap-2.5">
@@ -482,19 +542,24 @@ export function EpaperViewerClient({
 
           {/* Zoom Presets, Crop & Share, Fullscreen + Subscribe CTA */}
           <div className="flex flex-wrap items-center gap-2">
+            {/* Zoom Presets & Fit Controls */}
             <div className="hidden items-center rounded-lg border border-slate-300 bg-slate-50 p-0.5 text-[11px] font-bold sm:flex">
               {[
                 { label: "75%", val: 0.75 },
                 { label: "100%", val: 1 },
                 { label: "125%", val: 1.25 },
                 { label: "150%", val: 1.5 },
+                { label: "200%", val: 2 },
               ].map((z) => (
                 <button
                   key={z.label}
                   type="button"
-                  onClick={() => setZoom(z.val)}
+                  onClick={() => {
+                    setFitMode("custom");
+                    setZoom(z.val);
+                  }}
                   className={`rounded-md px-2 py-1 transition ${
-                    Math.abs(zoom - z.val) < 0.05
+                    fitMode === "custom" && Math.abs(zoom - z.val) < 0.05
                       ? "bg-[#016BB7] text-white"
                       : "text-slate-700 hover:bg-white"
                   }`}
@@ -502,7 +567,94 @@ export function EpaperViewerClient({
                   {z.label}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setFitMode("width");
+                  setZoom(1);
+                }}
+                className={`rounded-md px-2 py-1 transition ${
+                  fitMode === "width"
+                    ? "bg-[#0F2942] text-white"
+                    : "text-slate-700 hover:bg-white"
+                }`}
+              >
+                चौड़ाई फिट
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFitMode("page");
+                  setZoom(0.85);
+                }}
+                className={`rounded-md px-2 py-1 transition ${
+                  fitMode === "page"
+                    ? "bg-[#0F2942] text-white"
+                    : "text-slate-700 hover:bg-white"
+                }`}
+              >
+                पृष्ठ फिट
+              </button>
             </div>
+
+            {/* Theme Switcher: Original / Sepia / Dark */}
+            <div className="flex items-center rounded-lg border border-slate-300 bg-slate-50 p-0.5 text-[11px] font-bold">
+              <button
+                type="button"
+                onClick={() => setReaderTheme("original")}
+                title="मूल प्रिंट व्यू"
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 transition ${
+                  readerTheme === "original"
+                    ? "bg-white text-[#0F2942] shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Sun className="h-3.5 w-3.5" />
+                <span className="hidden md:inline">मूल</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setReaderTheme("sepia")}
+                title="सेपिया आई-कम्फर्ट"
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 transition ${
+                  readerTheme === "sepia"
+                    ? "bg-[#F4ECD8] text-[#5B4636] shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span className="hidden md:inline">सेपिया</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setReaderTheme("dark")}
+                title="डार्क मोड"
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 transition ${
+                  readerTheme === "dark"
+                    ? "bg-slate-900 text-white shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Moon className="h-3.5 w-3.5" />
+                <span className="hidden md:inline">डार्क</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setFilmstripOpen((v) => !v)}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
+              title="पृष्ठ सूची दिखाएं या छुपाएं"
+            >
+              {filmstripOpen ? (
+                <PanelLeftClose className="h-3.5 w-3.5" />
+              ) : (
+                <PanelLeftOpen className="h-3.5 w-3.5" />
+              )}
+              <span className="hidden lg:inline">
+                {filmstripOpen ? "पृष्ठ सूची छुपाएं" : "पृष्ठ सूची"}
+              </span>
+            </button>
 
             <button
               type="button"
@@ -514,7 +666,7 @@ export function EpaperViewerClient({
               }`}
             >
               <Scissors className="h-3.5 w-3.5" />
-              <span>क्लिप और डाउनलोड</span>
+              <span>क्लिप और शेयर</span>
             </button>
 
             <button
@@ -599,61 +751,84 @@ export function EpaperViewerClient({
           </div>
         </div>
       ) : (
-        /* 3. Main Split Workspace: Left Page Thumbnail Rail + Center Broadsheet / Digital Text */
+        /* 3. Main Split Workspace: Collapsible Page Thumbnail Filmstrip + Center Broadsheet / Digital Text */
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 pt-6 lg:grid-cols-12">
-          {/* Left Thumbnail Rail */}
-          <aside className="lg:col-span-3">
-            <div className="rounded-2xl bg-white p-3 shadow-xs ring-1 ring-slate-200">
-              <p className="px-2 pb-2 text-xs font-extrabold tracking-wide text-slate-500 uppercase">
-                सभी पृष्ठ (P1 – P{edition.pages.length})
-              </p>
-              <div className="flex gap-2.5 overflow-x-auto pb-2 lg:max-h-[70vh] lg:flex-col lg:overflow-y-auto lg:pb-0">
-                {edition.pages.map((pg) => {
-                  const selected = pg.pageNumber === currentPage.pageNumber;
-                  const locked = !pg.isFreePreview && !hasAccess;
-                  return (
-                    <button
-                      key={pg.id}
-                      type="button"
-                      onClick={() => setActivePageNum(pg.pageNumber)}
-                      className={`flex shrink-0 items-center gap-3 rounded-xl border p-2.5 text-left transition lg:w-full ${
-                        selected
-                          ? "border-[#0F2942] bg-slate-50 ring-1 ring-[#0F2942]"
-                          : "border-slate-200 bg-white hover:bg-slate-50"
-                      }`}
-                    >
-                      <div
-                        style={{ borderTopColor: pg.accentColor }}
-                        className="flex h-14 w-11 shrink-0 flex-col items-center justify-center rounded border border-slate-300 border-t-4 bg-white text-[10px] font-extrabold text-slate-800"
+          {/* Left Collapsible Thumbnail Filmstrip */}
+          {filmstripOpen && (
+            <aside className="lg:col-span-3">
+              <div className="rounded-2xl bg-white p-3 text-slate-900 shadow-xs ring-1 ring-slate-200">
+                <div className="flex items-center justify-between px-2 pb-2">
+                  <p className="text-xs font-extrabold tracking-wide text-slate-500 uppercase">
+                    सभी पृष्ठ (P1 – P{edition.pages.length})
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setFilmstripOpen(false)}
+                    className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 lg:hidden"
+                    aria-label="पृष्ठ सूची बंद करें"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <div className="flex gap-2.5 overflow-x-auto pb-2 lg:max-h-[72vh] lg:flex-col lg:overflow-y-auto lg:pb-0">
+                  {edition.pages.map((pg) => {
+                    const selected = pg.pageNumber === currentPage.pageNumber;
+                    const locked = !pg.isFreePreview && !hasAccess;
+                    return (
+                      <button
+                        key={pg.id}
+                        type="button"
+                        onClick={() => setActivePageNum(pg.pageNumber)}
+                        className={`flex shrink-0 items-center gap-3 rounded-xl border p-2 text-left transition lg:w-full ${
+                          selected
+                            ? "border-[#0F2942] bg-sky-50/70 ring-1 ring-[#0F2942]"
+                            : "border-slate-200 bg-white hover:bg-slate-50"
+                        }`}
                       >
-                        P{pg.pageNumber}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="truncate text-xs font-bold text-slate-900">
-                            {pg.sectionHi}
-                          </span>
-                          {locked ? (
-                            <Lock className="h-3 w-3 shrink-0 text-amber-600" />
+                        <div
+                          style={{ borderTopColor: pg.accentColor }}
+                          className="relative flex h-16 w-12 shrink-0 flex-col items-center justify-center overflow-hidden rounded border border-slate-300 border-t-4 bg-white text-[10px] font-extrabold text-slate-800"
+                        >
+                          {pg.imageUrl ? (
+                            <img
+                              src={pg.imageUrl}
+                              alt={`P${pg.pageNumber}`}
+                              className={`h-full w-full object-cover ${locked ? "blur-[1.5px] opacity-75" : ""}`}
+                            />
                           ) : (
-                            <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700">
-                              फ्री
-                            </span>
+                            <span>P{pg.pageNumber}</span>
                           )}
+                          <span className="absolute right-0.5 bottom-0.5 rounded bg-slate-900/80 px-1 text-[9px] font-bold text-white">
+                            P{pg.pageNumber}
+                          </span>
                         </div>
-                        <p className="mt-0.5 line-clamp-1 text-[10px] text-slate-500">
-                          {pg.leadHeadline}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="truncate text-xs font-bold text-slate-900">
+                              {pg.sectionHi}
+                            </span>
+                            {locked ? (
+                              <Lock className="h-3 w-3 shrink-0 text-amber-600" />
+                            ) : (
+                              <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700">
+                                फ्री
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 line-clamp-1 text-[10px] text-slate-500">
+                            {pg.leadHeadline}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          </aside>
+            </aside>
+          )}
 
           {/* Center Reader Canvas */}
-          <div className="lg:col-span-9">
+          <div className={filmstripOpen ? "lg:col-span-9" : "lg:col-span-12"}>
             {viewMode === "digital" ? (
               /* DIGITAL TEXT VIEW */
               <div className="rounded-2xl bg-[#FAF5EB] p-5 shadow-sm ring-1 ring-amber-900/15 sm:p-8">
@@ -725,13 +900,25 @@ export function EpaperViewerClient({
               </div>
             ) : (
               /* PRINT VIEW BROADSHEET CANVAS */
-              <div className="relative overflow-auto rounded-2xl bg-slate-200/80 p-3 shadow-inner sm:p-6">
+              <div
+                className={`relative overflow-auto rounded-2xl p-3 shadow-inner sm:p-6 ${
+                  readerTheme === "dark"
+                    ? "bg-slate-900/90"
+                    : readerTheme === "sepia"
+                    ? "bg-[#E9DEC4]"
+                    : "bg-slate-200/80"
+                }`}
+              >
                 <div
                   style={{
                     transform: `scale(${zoom})`,
                     transformOrigin: "top center",
                   }}
-                  className="mx-auto max-w-3xl rounded-xl border border-slate-300 bg-[#FFFEFA] p-5 shadow-xl transition-transform sm:p-8"
+                  className={`mx-auto rounded-xl border p-5 shadow-xl transition-transform sm:p-8 ${
+                    fitMode === "width" ? "max-w-4xl" : "max-w-3xl"
+                  } ${broadsheetContainerClass} ${
+                    readerTheme === "sepia" ? "sepia-[.25]" : ""
+                  }`}
                 >
                   {/* Broadsheet Masthead */}
                   <div className="border-b-4 border-[#B83232] pb-3">
@@ -1135,6 +1322,27 @@ export function EpaperViewerClient({
                 {activeHotspot.categoryHi} • आर्टिकल व्यू
               </span>
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => toggleHotspotSpeech(activeHotspot)}
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
+                    isSpeaking
+                      ? "bg-[#B83232] text-white"
+                      : "bg-white/15 text-white hover:bg-white/25"
+                  }`}
+                >
+                  {isSpeaking ? (
+                    <>
+                      <Square className="h-3 w-3" />
+                      रोकें
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="h-3.5 w-3.5" />
+                      लेख सुनें
+                    </>
+                  )}
+                </button>
                 <div className="flex items-center rounded-md bg-white/10 p-0.5 text-[11px] font-bold">
                   <button
                     type="button"
@@ -1159,7 +1367,10 @@ export function EpaperViewerClient({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setActiveHotspot(null)}
+                  onClick={() => {
+                    stopSpeech();
+                    setActiveHotspot(null);
+                  }}
                   aria-label="रीडर बंद करें"
                   className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white"
                 >
@@ -1366,14 +1577,35 @@ export function EpaperViewerClient({
                 <span className="text-xs text-slate-500">
                   सुझाव: आप माउस से किसी भी खबर पर सटीक बॉक्स खींचकर भी क्लिप कर सकते हैं।
                 </span>
-                <a
-                  href={clipDownloadUrl || clipPreviewUrl}
-                  download={`vyapar-hindi-p${currentPage.pageNumber}-clip.png`}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#016BB7] px-4 py-2 text-xs font-bold text-white hover:bg-[#004E89]"
-                >
-                  <Download className="h-4 w-4" />
-                  PNG डाउनलोड करें
-                </a>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(
+                      `व्यापार हिंदी ई-पेपर (${edition.displayDateHi} • पृष्ठ ${currentPage.pageNumber}): ${clipTitle}\nhttps://epaper.vyaparhindi.com/epaper?page=${currentPage.pageNumber}`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#16A34A] px-4 py-2 text-xs font-bold text-white hover:bg-[#15803D]"
+                  >
+                    <Share2 className="h-4 w-4" />
+                    WhatsApp शेयर
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                  >
+                    <Printer className="h-4 w-4" />
+                    प्रिंट / PDF
+                  </button>
+                  <a
+                    href={clipDownloadUrl || clipPreviewUrl}
+                    download={`vyapar-hindi-p${currentPage.pageNumber}-clip.png`}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#016BB7] px-4 py-2 text-xs font-bold text-white hover:bg-[#004E89]"
+                  >
+                    <Download className="h-4 w-4" />
+                    PNG डाउनलोड करें
+                  </a>
+                </div>
               </div>
             </div>
           </div>
@@ -1393,7 +1625,7 @@ function PaywallOverlay({
   onLogin: () => void;
 }) {
   return (
-    <div className="my-6 rounded-2xl border border-amber-200 bg-white/95 p-6 text-center shadow-lg">
+    <div className="my-6 rounded-2xl border border-amber-200 bg-white/95 p-6 text-center text-slate-900 shadow-xl backdrop-blur-sm">
       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-[#C81E1E]">
         <Lock className="h-6 w-6" />
       </div>
@@ -1401,22 +1633,42 @@ function PaywallOverlay({
         पृष्ठ {pageNumber} से आगे पढ़ने के लिए डिजिटल ई-पेपर पास अनलॉक करें
       </h3>
       <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-600 sm:text-sm">
-        पृष्ठ 1 सभी पाठकों के लिए मुफ्त है। सभी 10 पृष्ठ, साफ़ डिजिटल टेक्स्ट रीडर, दैनिक PDF डाउनलोड और 1 वर्ष का आर्काइव मात्र <strong>₹250/वर्ष</strong> में पाएं।
+        पृष्ठ 1 सभी पाठकों के लिए 100% मुफ्त है। पूरा 10-पृष्ठ संस्करण और मंडी टूल्स मात्र <strong>₹250/वर्ष</strong> में पाएं।
       </p>
+      <ul className="mx-auto mt-4 max-w-md space-y-1.5 text-left text-xs font-medium text-slate-700">
+        <li className="flex items-center gap-2">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+          <span>पूरा 10-पृष्ठ दैनिक व्यापार हिंदी ई-पेपर + 30 दिन का आर्काइव</span>
+        </li>
+        <li className="flex items-center gap-2">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+          <span>अनलिमिटेड आर्टिकल रीडर व्यू और मंडी क्लिपिंग डाउनलोड</span>
+        </li>
+        <li className="flex items-center gap-2">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+          <span>रोज़ सुबह 8:00 बजे WhatsApp व्यापार व सर्राफा बुलेटिन</span>
+        </li>
+      </ul>
       <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+        <Link
+          href="/subscribe"
+          className="rounded-xl bg-[#C81E1E] px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#991B1B]"
+        >
+          ₹250/वर्ष से अनलॉक करें (UPI / Card)
+        </Link>
         <button
           type="button"
           onClick={onSubscribe}
-          className="rounded-xl bg-[#C81E1E] px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#991B1B]"
+          className="rounded-xl border border-[#016BB7] bg-sky-50 px-4 py-2.5 text-sm font-bold text-[#016BB7] hover:bg-sky-100"
         >
-          ₹250/वर्ष से अनलॉक करें (UPI)
+          मोबाइल OTP / Google से लॉगिन
         </button>
         <button
           type="button"
           onClick={onLogin}
-          className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-50"
+          className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-50"
         >
-          पहले से सदस्य हैं? लॉगिन
+          पहले से सदस्य हैं?
         </button>
       </div>
     </div>

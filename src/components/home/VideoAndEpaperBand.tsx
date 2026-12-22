@@ -60,36 +60,25 @@ export function VideoAndEpaperBand({
             </div>
 
             <div className="mt-5 flex flex-wrap items-center gap-3">
-              {subscriber ? (
-                <Link
-                  href="/epaper"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#016BB7] px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#004E89]"
-                >
-                  <Newspaper className="h-4 w-4" />
-                  {isEn ? "Read Today's e-Paper →" : "आज का ई-पेपर पढ़ें →"}
-                </Link>
-              ) : (
-                <>
-                  <Link
-                    href="/subscribe"
-                    className="rounded-xl bg-[#B83232] px-5 py-2.5 text-sm font-extrabold text-white shadow-xs transition hover:bg-[#992626]"
-                  >
-                    {isEn ? "Subscribe ₹250/Year →" : "सदस्यता ₹250/वर्ष लें →"}
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => openAuthModal("login")}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#C5DDF0] bg-[#F5F9FC] px-4 py-2.5 text-sm font-bold text-[#0B3558] transition hover:bg-[#E3F0FA]"
-                  >
-                    <LogIn className="h-4 w-4 text-[#016BB7]" />
-                    {isEn ? "Sign In / Create Account" : "लॉगिन / नया अकाउंट"}
-                  </button>
-                </>
-              )}
+              <Link
+                href="/epaper?page=1"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#016BB7] px-5 py-2.5 text-sm font-extrabold text-white shadow-xs transition hover:bg-[#004E89]"
+              >
+                <Newspaper className="h-4 w-4" />
+                {isEn ? "Read Today's Page 1 Free" : "आज का पेज 1 मुफ्त पढ़ें"}
+              </Link>
+              <Link
+                href="/subscribe"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#D97706] to-[#B83232] px-5 py-2.5 text-sm font-extrabold text-white shadow-xs transition hover:opacity-95"
+              >
+                {isEn
+                  ? "Unlock Full e-Paper — ₹250/Year"
+                  : "पूरा ई-पेपर अनलॉक करें — ₹250/वर्ष"}
+              </Link>
             </div>
           </div>
 
-          {/* Right Column: Deep Navy e-Paper Card with Clickable P1-P4 Pills */}
+          {/* Right Column: Deep Navy e-Paper Card with Clickable P1-P10 Pills */}
           <div className="flex flex-col justify-between rounded-2xl bg-[#0B3558] p-5 text-white shadow-sm">
             <div>
               <span className="inline-block rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
@@ -99,10 +88,11 @@ export function VideoAndEpaperBand({
                 {latestEdition.displayDateHi} — {latestEdition.cityHi}
               </h3>
               <p className="mt-1 text-xs text-sky-200">
-                {latestEdition.volumeLabel} • {latestEdition.totalPages} {isEn ? "Pages" : "पृष्ठ"}
+                {latestEdition.cityHi} • {latestEdition.volumeLabel} • {latestEdition.totalPages}{" "}
+                {isEn ? "Pages" : "पृष्ठ"}
               </p>
 
-              <div className="mt-4 space-y-2">
+              <div className="mt-3.5 space-y-2">
                 {latestEdition.pages.slice(0, 4).map((pg) => (
                   <Link
                     key={pg.id}
@@ -116,16 +106,39 @@ export function VideoAndEpaperBand({
                       {pg.sectionHi}
                     </span>
                     <span className="shrink-0 text-[11px] font-bold text-sky-200">
-                      {pg.isFreePreview ? (isEn ? "Free" : "मुफ्त झलक") : (isEn ? "Read →" : "पढ़ें →")}
+                      {pg.isFreePreview ? (isEn ? "Free Preview" : "मुफ्त झलक") : (isEn ? "Read →" : "पढ़ें →")}
                     </span>
                   </Link>
                 ))}
               </div>
+
+              {/* Interactive P1–P10 Page Pills */}
+              <div className="mt-3.5">
+                <p className="mb-1.5 text-[10px] font-bold tracking-wider text-sky-200/90 uppercase">
+                  {isEn ? "Jump to Page (P1–P10)" : "सीधे पृष्ठ चुनें (P1–P10)"}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {latestEdition.pages.map((pg) => (
+                    <Link
+                      key={pg.id}
+                      href={`/epaper?page=${pg.pageNumber}`}
+                      title={`P${pg.pageNumber}: ${pg.sectionHi}`}
+                      className={`rounded-md px-2 py-1 text-[11px] font-extrabold transition ${
+                        pg.isFreePreview
+                          ? "bg-emerald-500 text-white hover:bg-emerald-400"
+                          : "bg-white/15 text-sky-100 hover:bg-white/25"
+                      }`}
+                    >
+                      P{pg.pageNumber}
+                    </Link>
+                  ))}
+                </div>
+              </div>
             </div>
 
             <Link
-              href="/epaper"
-              className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-extrabold text-[#0B3558] transition hover:bg-[#F0F6FA]"
+              href="/epaper?page=1"
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-extrabold text-[#0B3558] transition hover:bg-[#F0F6FA]"
             >
               {isEn ? "Open Interactive e-Paper →" : "इंटरैक्टिव ई-पेपर खोलें →"}
             </Link>
