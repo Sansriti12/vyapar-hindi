@@ -15,7 +15,8 @@ import {
 import { useApp } from "@/lib/context/AppProviders";
 
 export function SubscribePageClient() {
-  const { subscriber, setSubscriberSession } = useApp();
+  const { subscriber, setSubscriberSession, lang } = useApp();
+  const isEn = lang === "en";
 
   // Auth / Onboarding method
   const [authMethod, setAuthMethod] = useState<"otp" | "google" | "email">("otp");
@@ -184,13 +185,15 @@ export function SubscribePageClient() {
       <div className="text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F0F6FA] px-3 py-1 text-xs font-extrabold text-[#016BB7] ring-1 ring-[#C5DDF0]">
           <Sparkles className="h-3.5 w-3.5 text-[#B83232]" />
-          सौराष्ट्र ट्रस्ट • व्यापार हिंदी डिजिटल सदस्यता
+          {isEn ? "Saurashtra Trust • Vyapar Hindi Digital Membership" : "सौराष्ट्र ट्रस्ट • व्यापार हिंदी डिजिटल सदस्यता"}
         </span>
         <h1 className="mt-3 text-2xl font-extrabold text-[#111827] sm:text-3xl">
-          अपना डिजिटल ई-पेपर प्लान चुनें
+          {isEn ? "Choose Your Digital e-Paper Plan" : "अपना डिजिटल ई-पेपर प्लान चुनें"}
         </h1>
         <p className="mx-auto mt-2 max-w-2xl text-sm text-[#4B5563]">
-          सभी 10 ई-पेपर पृष्ठ, 30-दिन का आर्काइव, विज्ञापन-मुक्त पठन और रोज़ सुबह 8 बजे WhatsApp मंडी बुलेटिन मात्र ₹250/वर्ष में।
+          {isEn
+            ? "All 10 e-Paper pages, 30-day archive, ad-free reading, and daily 8:00 AM Mandi bulletins for just ₹250/year."
+            : "सभी 10 ई-पेपर पृष्ठ, 30-दिन का आर्काइव, विज्ञापन-मुक्त पठन और रोज़ सुबह 8 बजे मंडी बुलेटिन मात्र ₹250/वर्ष में।"}
         </p>
       </div>
 
@@ -203,10 +206,10 @@ export function SubscribePageClient() {
               बेसिक एक्सेस
             </p>
             <h2 className="mt-1 text-xl font-extrabold text-[#111827]">
-              मुफ्त पाठक (Free)
+              {isEn ? "Free Reader" : "मुफ्त पाठक (Free)"}
             </h2>
             <p className="mt-2 text-3xl font-extrabold text-[#111827]">
-              ₹0<span className="text-sm font-medium text-slate-500">/वर्ष</span>
+              ₹0<span className="text-sm font-medium text-slate-500">{isEn ? "/year" : "/वर्ष"}</span>
             </p>
             <ul className="mt-5 space-y-2.5 text-sm text-[#374151]">
               <li className="flex items-center gap-2">
@@ -241,10 +244,10 @@ export function SubscribePageClient() {
               संपूर्ण डिजिटल पास
             </p>
             <h2 className="mt-1 text-xl font-extrabold text-[#111827]">
-              व्यापार हिंदी प्रीमियम
+              {isEn ? "Vyapar Hindi Premium" : "व्यापार हिंदी प्रीमियम"}
             </h2>
             <p className="mt-2 text-3xl font-extrabold text-[#B83232]">
-              ₹250<span className="text-sm font-medium text-slate-500">/वर्ष (₹21/माह से कम)</span>
+              ₹250<span className="text-sm font-medium text-slate-500">{isEn ? "/year (Under ₹21/month)" : "/वर्ष (₹21/माह से कम)"}</span>
             </p>
             <ul className="mt-5 space-y-2.5 text-sm text-[#1F2937]">
               <li className="flex items-center gap-2">
@@ -282,7 +285,7 @@ export function SubscribePageClient() {
         {/* Left: Onboarding / Login */}
         <div className="rounded-2xl bg-white p-6 shadow-xs ring-1 ring-[#C5DDF0] lg:col-span-6">
           <h2 className="text-lg font-extrabold text-[#111827]">
-            चरण 1: त्वरित पाठक लॉगिन / साइन इन
+            {isEn ? "Step 1: Quick Reader Sign In" : "चरण 1: त्वरित पाठक लॉगिन / साइन इन"}
           </h2>
           {subscriber ? (
             <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm">
@@ -444,7 +447,7 @@ export function SubscribePageClient() {
         {/* Right: ₹250/year UPI & Card Checkout */}
         <div className="rounded-2xl bg-white p-6 shadow-xs ring-1 ring-[#C5DDF0] lg:col-span-6">
           <h2 className="text-lg font-extrabold text-[#111827]">
-            चरण 2: ₹250/वर्ष UPI / कार्ड भुगतान
+            {isEn ? "Step 2: ₹250/Year UPI & Card Checkout" : "चरण 2: ₹250/वर्ष UPI / कार्ड भुगतान"}
           </h2>
 
           {paySuccess || subscriber?.hasActiveSubscription ? (

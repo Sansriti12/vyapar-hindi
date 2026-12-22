@@ -10,7 +10,6 @@ import {
   FileText,
   Lock,
   Maximize2,
-  MessageCircle,
   Minimize2,
   Scissors,
   Search,
@@ -317,7 +316,7 @@ export function EpaperViewerClient({
               }`}
             >
               <Scissors className="h-3.5 w-3.5" />
-              <span>क्लिप और शेयर</span>
+              <span>क्लिप और डाउनलोड</span>
             </button>
 
             <button
@@ -819,7 +818,7 @@ export function EpaperViewerClient({
         <div className="border-b border-amber-300 bg-amber-50 px-4 py-2.5">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs font-bold text-amber-950">
             <span>
-              क्लिप और शेयर मोड सक्रिय — पृष्ठ पर किसी भी खबर पर क्लिक करें या पूरे पृष्ठ का वॉटरमार्क क्लिप बनाएं:
+              क्लिप और डाउनलोड मोड सक्रिय — पृष्ठ पर किसी भी खबर पर क्लिक करें या पूरे पृष्ठ का वॉटरमार्क क्लिप बनाएं:
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -910,17 +909,6 @@ export function EpaperViewerClient({
                 ))}
               </div>
               <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-4">
-                <a
-                  href={`https://wa.me/?text=${encodeURIComponent(
-                    `${activeHotspot.headline}\nhttps://vyaparhindi.com/epaper`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  WhatsApp पर शेयर करें
-                </a>
                 <button
                   type="button"
                   onClick={() => {
@@ -959,7 +947,7 @@ export function EpaperViewerClient({
           <div className="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl">
             <div className="flex items-center justify-between bg-[#016BB7] px-5 py-3 text-white">
               <span className="text-xs font-extrabold sm:text-sm">
-                क्लिप और शेयर — व्यापार हिंदी वॉटरमार्क प्रीव्यू
+                क्लिप और डाउनलोड — व्यापार हिंदी वॉटरमार्क प्रीव्यू
               </span>
               <button
                 type="button"
@@ -977,17 +965,6 @@ export function EpaperViewerClient({
                 className="w-full rounded-xl border border-slate-200 shadow-xs"
               />
               <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-                <a
-                  href={`https://wa.me/?text=${encodeURIComponent(
-                    `${clipTitle}\nhttps://vyaparhindi.com/epaper`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  WhatsApp पर शेयर करें
-                </a>
                 <a
                   href={clipPreviewUrl}
                   download={`vyapar-hindi-p${currentPage.pageNumber}-clip.png`}

@@ -4,10 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Bookmark,
-  Check,
   Clock,
-  Copy,
-  MessageCircle,
   Newspaper,
   Pause,
   Play,
@@ -131,22 +128,12 @@ export function ArticleReaderClient({
 }) {
   const { isSaved, toggleSavedSlug } = useApp();
   const [fontIdx, setFontIdx] = useState<number>(1); // default 18px
-  const [copied, setCopied] = useState(false);
   const [ttsState, setTtsState] = useState<"idle" | "playing" | "paused">("idle");
   const [ttsSpeedIdx, setTtsSpeedIdx] = useState<number>(0);
   const saved = isSaved(article.slug);
 
   const bodyFontSize = BODY_FONT_SIZES[fontIdx] ?? 18;
   const ttsSpeed = TTS_SPEEDS[ttsSpeedIdx] ?? 1;
-
-  const shareUrl =
-    typeof window !== "undefined"
-      ? window.location.href
-      : `https://vyaparhindi.com/article/${article.slug}`;
-
-  const whatsappHref = `https://wa.me/?text=${encodeURIComponent(
-    `${article.headline}\n${shareUrl}`
-  )}`;
 
   // 3 concise Key Highlights
   const highlights = useMemo(() => {
@@ -235,16 +222,6 @@ export function ArticleReaderClient({
     }
   };
 
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2400);
-    } catch {
-      // Ignore clipboard permission errors
-    }
-  };
-
   const handlePrint = () => {
     if (typeof window !== "undefined") {
       window.print();
@@ -253,16 +230,6 @@ export function ArticleReaderClient({
 
   return (
     <div className="mx-auto max-w-7xl px-3 py-6 sm:px-4 sm:py-8">
-      {/* Copy Toast Notification */}
-      {copied && (
-        <div
-          role="status"
-          className="fixed right-4 bottom-6 z-50 flex items-center gap-2 rounded-xl bg-[#0B3558] px-4 py-2.5 text-xs font-bold text-white shadow-xl"
-        >
-          <Check className="h-4 w-4 text-emerald-400" />
-          लिंक कॉपी किया गया!
-        </div>
-      )}
 
       {/* 1. Breadcrumb Navigation (होम > श्रेणी > लेख शीर्षक) */}
       <nav
@@ -401,29 +368,8 @@ export function ArticleReaderClient({
                 </div>
               </div>
 
-              {/* Share, Copy, Print & Bookmark */}
+              {/* Print & Bookmark */}
               <div className="flex flex-wrap items-center gap-1.5">
-                <a
-                  href={whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
-                >
-                  <MessageCircle className="h-3.5 w-3.5" />
-                  WhatsApp
-                </a>
-                <button
-                  type="button"
-                  onClick={handleCopy}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
-                >
-                  {copied ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                  लिंक कॉपी
-                </button>
                 <button
                   type="button"
                   onClick={handlePrint}

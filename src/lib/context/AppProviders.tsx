@@ -319,11 +319,19 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
             <div className="flex items-center justify-between bg-[#0F2942] px-6 py-4 text-white">
               <div>
                 <p className="text-xs font-semibold tracking-wider text-sky-300 uppercase">
-                  सौराष्ट्र ट्रस्ट • व्यापार हिंदी
+                  {lang === "en" ? "Saurashtra Trust • Vyapar Hindi" : "सौराष्ट्र ट्रस्ट • व्यापार हिंदी"}
                 </p>
                 <h2 className="text-lg font-bold">
                   {modalTab === "subscribe"
-                    ? "ई-पेपर वार्षिक सदस्यता (₹250/वर्ष)"
+                    ? lang === "en"
+                      ? "Annual e-Paper Subscription (₹250/Year)"
+                      : "ई-पेपर वार्षिक सदस्यता (₹250/वर्ष)"
+                    : modalTab === "register"
+                    ? lang === "en"
+                      ? "Create Reader Account"
+                      : "नया पाठक अकाउंट"
+                    : lang === "en"
+                    ? "Subscriber Sign In"
                     : "पाठक लॉगिन (Subscriber Login)"}
                 </h2>
               </div>
@@ -331,7 +339,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => setAuthModalOpen(false)}
                 className="rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white"
-                aria-label="बंद करें"
+                aria-label={lang === "en" ? "Close" : "बंद करें"}
               >
                 <X className="h-5 w-5" />
               </button>
@@ -350,7 +358,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                प्लान (₹250/वर्ष)
+                {lang === "en" ? "Plan (₹250/yr)" : "प्लान (₹250/वर्ष)"}
               </button>
               <button
                 type="button"
@@ -364,7 +372,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                नया अकाउंट
+                {lang === "en" ? "Create Account" : "नया अकाउंट"}
               </button>
               <button
                 type="button"
@@ -378,7 +386,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                लॉगिन
+                {lang === "en" ? "Sign In" : "लॉगिन"}
               </button>
             </div>
 
@@ -449,7 +457,11 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                 >
                   <Smartphone className="h-4 w-4" />
                   {loading
-                    ? "साइन इन हो रहा है..."
+                    ? lang === "en"
+                      ? "Signing in..."
+                      : "साइन इन हो रहा है..."
+                    : lang === "en"
+                    ? "Sign In & Subscribe →"
                     : "साइन इन करें और सदस्यता लें →"}
                 </button>
                 <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
@@ -527,30 +539,38 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                   disabled={loading}
                   className="w-full rounded-xl bg-[#016BB7] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#004E89] disabled:opacity-60"
                 >
-                  {loading ? "अकाउंट बन रहा है..." : "नया पाठक अकाउंट बनाएं"}
+                  {loading
+                    ? lang === "en"
+                      ? "Creating account..."
+                      : "अकाउंट बन रहा है..."
+                    : lang === "en"
+                    ? "Create Reader Account"
+                    : "नया पाठक अकाउंट बनाएं"}
                 </button>
               </form>
             ) : (
               <form onSubmit={handleLoginSubmit} className="space-y-4 p-6">
                 <p className="rounded-lg bg-blue-50 p-3 text-xs text-slate-700">
-                  यह <strong>पाठक / सब्सक्राइबर लॉगिन</strong> है। संपादकीय एडमिन पैनल की बजाय पाठक ईमेल व पासवर्ड से साइन इन करें।
+                  {lang === "en"
+                    ? "This is the Reader / Subscriber Login. Sign in with your registered email or username and password."
+                    : "यह पाठक / सब्सक्राइबर लॉगिन है। संपादकीय एडमिन पैनल की बजाय पाठक ईमेल व पासवर्ड से साइन इन करें।"}
                 </p>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    पंजीकृत ईमेल या यूज़रनेम
+                    {lang === "en" ? "Registered Email or Username" : "पंजीकृत ईमेल या यूज़रनेम"}
                   </label>
                   <input
                     type="text"
                     required
                     value={emailInput}
                     onChange={(e) => setEmailInput(e.target.value)}
-                    placeholder="email@example.com या username"
+                    placeholder={lang === "en" ? "email@example.com or username" : "email@example.com या username"}
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#0F2942] focus:outline-none"
                   />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    पासवर्ड
+                    {lang === "en" ? "Password" : "पासवर्ड"}
                   </label>
                   <input
                     type="password"
@@ -574,7 +594,13 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F2942] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#091B2C] disabled:opacity-60"
                 >
                   <Lock className="h-4 w-4" />
-                  {loading ? "जांच हो रही है..." : "लॉगिन करें"}
+                  {loading
+                    ? lang === "en"
+                      ? "Signing in..."
+                      : "जांच हो रही है..."
+                    : lang === "en"
+                    ? "Sign In"
+                    : "लॉगिन करें"}
                 </button>
               </form>
             )}
