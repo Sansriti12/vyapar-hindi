@@ -19,9 +19,11 @@ import { MARKET_BENCHMARKS, MANDI_COMMODITY_RATES } from "@/lib/data/mockDataset
 import { useApp } from "@/lib/context/AppProviders";
 
 const SISTER_SWITCHER = [
-  { name: "जन्मभूमि (दैनिक)", url: "https://epaper.janmabhoominewspapers.com" },
-  { name: "व्यापार (गुजराती)", url: "https://vgepaper.janmabhoominewspapers.com" },
-  { name: "कच्छमित्र", url: "https://epaper.kutchmitradaily.com" },
+  { nameHi: "जन्मभूमि (दैनिक)", nameEn: "Janmabhoomi (Daily)", url: "https://epaper.janmabhoominewspapers.com" },
+  { nameHi: "जन्मभूमि प्रवासी", nameEn: "Janmabhoomi Pravasi", url: "https://pravasi-epaper.janmabhoominewspapers.com" },
+  { nameHi: "व्यापार (गुजराती)", nameEn: "Vyapar (Gujarati)", url: "https://vgepaper.janmabhoominewspapers.com" },
+  { nameHi: "कच्छमित्र", nameEn: "Kutchmitra", url: "https://epaper.kutchmitradaily.com" },
+  { nameHi: "फूलछाब", nameEn: "Phulchhab", url: "https://epaper.phulchhab.com" },
 ];
 
 const QUICK_SEARCH_CHIPS = [
@@ -163,20 +165,23 @@ export function Header() {
                 <ChevronDown className="h-3 w-3" />
               </button>
               {pubMenuOpen && (
-                <div className="absolute right-0 z-50 mt-1.5 w-48 overflow-hidden rounded-xl border border-[#C5DDF0] bg-white py-1 text-[#1F2937] shadow-xl">
+                <div
+                  translate="no"
+                  className="absolute right-0 z-50 mt-1.5 w-52 overflow-hidden rounded-xl border border-[#C5DDF0] bg-white py-1 text-[#1F2937] shadow-xl"
+                >
                   <p className="border-b border-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-500">
-                    जन्मभूमि समूह प्रकाशन
+                    {isEn ? "Janmabhoomi Group Publications" : "जन्मभूमि समूह प्रकाशन"}
                   </p>
                   {SISTER_SWITCHER.map((pub) => (
                     <a
-                      key={pub.name}
+                      key={pub.nameEn}
                       href={pub.url}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => setPubMenuOpen(false)}
                       className="flex items-center justify-between px-3 py-2 text-xs font-semibold text-[#0B3558] hover:bg-[#F0F6FA] hover:text-[#016BB7]"
                     >
-                      <span>{pub.name}</span>
+                      <span>{isEn ? pub.nameEn : pub.nameHi}</span>
                       <ExternalLink className="h-3 w-3 text-slate-400" />
                     </a>
                   ))}

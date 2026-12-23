@@ -51,21 +51,30 @@ export function TabbedCategoryExplorer({
         <div className="flex flex-col gap-4 border-b border-[#C5DDF0] pb-4 md:flex-row md:items-center md:justify-between">
           <div>
             <p className="text-xs font-bold tracking-wider text-[#B83232] uppercase">
-              विभाग अनुसार व्यापार कवरेज
+              {isEn ? "Department-Wise Business Coverage" : "विभाग अनुसार व्यापार कवरेज"}
             </p>
             <h2 className="mt-1 text-2xl font-extrabold text-[#111827] sm:text-[26px]">
-              टेक्सटाइल, कमोडिटी, उद्योग और बजट एक्सप्लोरर
+              {isEn
+                ? "Textile, Commodity, Industry and Budget Explorer"
+                : "टेक्सटाइल, कमोडिटी, उद्योग और बजट एक्सप्लोरर"}
             </h2>
           </div>
 
           <div
             role="tablist"
-            aria-label="समाचार विभाग चुनें"
+            aria-label={isEn ? "Select news department" : "समाचार विभाग चुनें"}
             className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1"
           >
             {EXPLORER_TAB_SLUGS.map((slug) => {
+              const cat = slug === "all" ? null : getCategoryBySlug(slug);
               const label =
-                slug === "all" ? "सभी प्रमुख" : getCategoryBySlug(slug)?.nameHi || slug;
+                slug === "all"
+                  ? isEn
+                    ? "All Major"
+                    : "सभी प्रमुख"
+                  : isEn
+                  ? cat?.nameEn || slug
+                  : cat?.nameHi || slug;
               const isSelected = activeTab === slug;
               return (
                 <button

@@ -10,6 +10,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
+import { useApp } from "@/lib/context/AppProviders";
 import {
   MANDI_CATEGORY_TABS,
   MANDI_TERMINAL_ROWS,
@@ -19,6 +20,8 @@ import {
 type SortKey = "commodityHi" | "mandiHi" | "priceNumeric" | "changePercentNum";
 
 export function MandiTerminalClient() {
+  const { lang } = useApp();
+  const isEn = lang === "en";
   const [activeTab, setActiveTab] = useState<"all" | MandiCategoryKey>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("commodityHi");
@@ -74,26 +77,34 @@ export function MandiTerminalClient() {
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-extrabold text-emerald-700">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-              LIVE मंडी टर्मिनल
+              {isEn ? "LIVE Mandi Terminal" : "LIVE मंडी टर्मिनल"}
             </span>
             <span className="text-xs font-semibold text-slate-500">
-              सोमवार, 21 दिसंबर, 2026 • हाजिर व वायदा भाव
+              {isEn ? "Spot & Futures Prices" : "हाजिर व वायदा भाव"}
             </span>
           </div>
           <h1 className="mt-2 text-2xl font-extrabold text-[#111827] sm:text-3xl">
-            प्रमुख मंडी व सर्राफा भाव (Mandi &amp; Bullion Hub)
+            {isEn
+              ? "Major Mandi and Bullion Rates (Mandi & Bullion Hub)"
+              : "प्रमुख मंडी व सर्राफा भाव (Mandi & Bullion Hub)"}
           </h1>
           <p className="mt-1 text-sm text-[#4B5563]">
-            मुंबई, सूरत, अहमदाबाद, राजकोट, जयपुर, भीलवाड़ा और इंदौर के ताजा कमोडिटी, टेक्सटाइल यार्न और सर्राफा भाव।
+            {isEn
+              ? "Latest commodity, textile yarn and bullion prices from Mumbai, Surat, Ahmedabad, Rajkot, Jaipur, Bhilwara and Indore."
+              : "मुंबई, सूरत, अहमदाबाद, राजकोट, जयपुर, भीलवाड़ा और इंदौर के ताजा कमोडिटी, टेक्सटाइल यार्न और सर्राफा भाव।"}
           </p>
         </div>
 
         <div className="flex items-center gap-3 text-xs font-bold">
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-800">
-            तेजी (Rising): {gainersCount} कमोडिटी
+            {isEn
+              ? `Bullish (Up): ${gainersCount} commodities`
+              : `तेजी: ${gainersCount} कमोडिटी`}
           </div>
           <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[#B83232]">
-            नरमी (Soft): {declinersCount} कमोडिटी
+            {isEn
+              ? `Bearish (Soft): ${declinersCount} commodities`
+              : `नरमी: ${declinersCount} कमोडिटी`}
           </div>
         </div>
       </div>
@@ -166,7 +177,7 @@ export function MandiTerminalClient() {
                     : "bg-[#F0F6FA] text-[#0B3558] hover:bg-[#E3F0FA]"
                 }`}
               >
-                {tab.label}
+                {isEn ? tab.labelEn : tab.label}
               </button>
             );
           })}

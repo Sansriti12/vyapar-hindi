@@ -19,12 +19,13 @@ export interface MandiTerminalRow {
 export const MANDI_CATEGORY_TABS: Array<{
   key: "all" | MandiCategoryKey;
   label: string;
+  labelEn: string;
 }> = [
-  { key: "all", label: "सभी" },
-  { key: "bullion", label: "सर्राफा सोना-चांदी" },
-  { key: "cotton", label: "कपास" },
-  { key: "grains", label: "अनाज व दलहन" },
-  { key: "oilseeds_spices", label: "तिलहन व मसाले" },
+  { key: "all", label: "सभी", labelEn: "All" },
+  { key: "bullion", label: "सर्राफा सोना-चांदी", labelEn: "Bullion (Gold & Silver)" },
+  { key: "cotton", label: "कपास", labelEn: "Cotton" },
+  { key: "grains", label: "अनाज व दलहन", labelEn: "Cereals & Pulses" },
+  { key: "oilseeds_spices", label: "तिलहन व मसाले", labelEn: "Oilseeds & Spices" },
 ];
 
 export const MANDI_TERMINAL_ROWS: MandiTerminalRow[] = [
