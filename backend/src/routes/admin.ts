@@ -9,6 +9,7 @@ import {
   verifyPassword,
 } from "../lib/auth.js";
 import { translateArticleToEn } from "../lib/translate.js";
+import { extractPageHotspotsFromPdf } from "../lib/epaperHotspots.js";
 
 async function requireStaffAuth(req: FastifyRequest, reply: FastifyReply) {
   const token = req.headers.authorization?.replace(/^Bearer\s+/i, "").trim();
@@ -404,6 +405,17 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
       leadHeadline: string;
       secondaryHeadlines: string[];
       imageUrl: string | null;
+      hotspots?: {
+        create: Array<{
+          xPercent: number;
+          yPercent: number;
+          widthPercent: number;
+          heightPercent: number;
+          headline: string;
+          categoryHi: string;
+          bodyParagraphs: string[];
+        }>;
+      };
     }> = [];
 
     if (pdfBuffer && pdfBuffer.length > 0) {
@@ -412,20 +424,38 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
       const pdfPath = path.join(outDir, uploadedFilename);
       fs.writeFileSync(pdfPath, pdfBuffer);
 
+      const extractedHotspots = await extractPageHotspotsFromPdf(pdfBuffer);
       const { pdf } = await import("pdf-to-img");
       const document = await pdf(pdfPath, { scale: 2 });
       let pageNum = 1;
       for await (const imageBuffer of document) {
         const imgName = `page-${pageNum}.png`;
         fs.writeFileSync(path.join(outDir, imgName), imageBuffer);
+        const pageBlocks = extractedHotspots.get(pageNum) || [];
+        const sectionHi = pageNum === 1 ? "मुख्य पृष्ठ" : `पृष्ठ ${pageNum}`;
         pagesData.push({
           id: `${editionId}-p${pageNum}`,
           pageNumber: pageNum,
-          sectionHi: pageNum === 1 ? "मुख्य पृष्ठ" : `पृष्ठ ${pageNum}`,
+          sectionHi,
           isFreePreview: pageNum === 1,
-          leadHeadline: `${displayDateHi} — पृष्ठ ${pageNum}`,
-          secondaryHeadlines: [],
+          leadHeadline: pageBlocks[0]?.headlineText || `${displayDateHi} — पृष्ठ ${pageNum}`,
+          secondaryHeadlines: pageBlocks.slice(1).map((b) => b.headlineText),
           imageUrl: `/uploads/epaper/${editionId}/${imgName}`,
+          ...(pageBlocks.length > 0
+            ? {
+                hotspots: {
+                  create: pageBlocks.map((b) => ({
+                    xPercent: b.xPercent,
+                    yPercent: b.yPercent,
+                    widthPercent: b.widthPercent,
+                    heightPercent: b.heightPercent,
+                    headline: b.headlineText,
+                    categoryHi: sectionHi,
+                    bodyParagraphs: [b.bodyText],
+                  })),
+                },
+              }
+            : {}),
         });
         pageNum++;
       }

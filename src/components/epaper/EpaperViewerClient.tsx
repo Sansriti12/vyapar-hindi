@@ -3,10 +3,14 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowRight,
+  Bookmark,
+  BookOpen,
   Calendar,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Columns,
   Eye,
   FileText,
   Lock,
@@ -20,6 +24,7 @@ import {
   Sparkles,
   Square,
   Sun,
+  Trash2,
   Volume2,
   X,
   ZoomIn,
@@ -68,6 +73,17 @@ export function EpaperViewerClient({
   const [hotspotClippingUrl, setHotspotClippingUrl] = useState<string | null>(null);
   const [lastCropRect, setLastCropRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [clipMode, setClipMode] = useState(false);
+  const [isSpreadView, setIsSpreadView] = useState(false);
+  const [savedClips, setSavedClips] = useState<Array<{
+    id: string;
+    headlineText: string;
+    pageNumber: number;
+    savedAt: string;
+    croppedImageDataUrl?: string;
+    articleSlug?: string;
+  }>>([]);
+  const [savedClipsDrawerOpen, setSavedClipsDrawerOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [fullViewOpen, setFullViewOpen] = useState(false);
   const [fullViewZoom, setFullViewZoom] = useState(1.4);
   const pageImgRef = useRef<HTMLImageElement | null>(null);
@@ -88,6 +104,57 @@ export function EpaperViewerClient({
 
   const hasAccess = Boolean(subscriber?.hasActiveSubscription);
   const isPageLocked = Boolean(currentPage && !currentPage.isFreePreview && !hasAccess);
+  const secondSpreadPage = useMemo(
+    () =>
+      isSpreadView && currentPage
+        ? edition?.pages.find((p) => p.pageNumber === currentPage.pageNumber + 1)
+        : undefined,
+    [edition, isSpreadView, currentPage]
+  );
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("vh_saved_epaper_clips_v1");
+      if (raw) setSavedClips(JSON.parse(raw));
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const triggerToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage((cur) => (cur === msg ? null : cur)), 3200);
+  };
+
+  const handleSaveCurrentClip = () => {
+    if (!activeHotspot || !currentPage) return;
+    const item = {
+      id: `clip-${Date.now()}`,
+      headlineText: activeHotspot.headline,
+      pageNumber: currentPage.pageNumber,
+      savedAt: edition?.displayDateHi || "",
+      croppedImageDataUrl: hotspotClippingUrl || undefined,
+      articleSlug: activeHotspot.articleSlug,
+    };
+    const next = [item, ...savedClips].slice(0, 12);
+    setSavedClips(next);
+    try {
+      localStorage.setItem("vh_saved_epaper_clips_v1", JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors
+    }
+    triggerToast(isEn ? "Saved to My Saved Clips" : "मेरे सेव क्लिप्स में सेव हो गया");
+  };
+
+  const removeSavedClip = (id: string) => {
+    const next = savedClips.filter((c) => c.id !== id);
+    setSavedClips(next);
+    try {
+      localStorage.setItem("vh_saved_epaper_clips_v1", JSON.stringify(next));
+    } catch {
+      // Ignore
+    }
+  };
 
   const matchingPages = useMemo(() => {
     const q = issueSearchQuery.trim().toLowerCase();
@@ -747,6 +814,20 @@ export function EpaperViewerClient({
 
             <button
               type="button"
+              onClick={() => setIsSpreadView((v) => !v)}
+              className={`hidden items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition xl:inline-flex ${
+                isSpreadView
+                  ? "border-[#016BB7] bg-[#016BB7] text-white"
+                  : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
+              }`}
+              title={isEn ? "Toggle 2-Page Book Spread" : "2-पृष्ठ बुक व्यू"}
+            >
+              <Columns className="h-3.5 w-3.5" />
+              <span>{isEn ? "Spread" : "बुक व्यू"}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setClipMode((v) => !v)}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
                 clipMode
@@ -755,7 +836,19 @@ export function EpaperViewerClient({
               }`}
             >
               <Scissors className="h-3.5 w-3.5" />
-              <span>{isEn ? "Newspaper Clipping" : "अखबार कटिंग"}</span>
+              <span>{isEn ? "Clip Article" : "अखबार कटिंग"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSavedClipsDrawerOpen(true)}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
+              title={isEn ? "My Saved Clips" : "मेरे सेव क्लिप्स"}
+            >
+              <Bookmark className="h-3.5 w-3.5 text-[#016BB7]" />
+              <span className="hidden md:inline">
+                {isEn ? `Clips (${savedClips.length})` : `क्लिप्स (${savedClips.length})`}
+              </span>
             </button>
 
             <button
@@ -1123,8 +1216,12 @@ export function EpaperViewerClient({
                         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C5DDF0] bg-[#F0F6FA] px-3 py-2 text-xs">
                           <span className="font-semibold text-[#0B3558]">
                             {clipMode
-                              ? "माउस से किसी भी खबर पर बॉक्स खींचकर क्लिप करें"
-                              : "पूर्ण व्यू में पढ़ने के लिए पृष्ठ पर क्लिक करें या क्षेत्र खींचकर क्लिप बनाएं"}
+                              ? isEn
+                                ? "Drag a box over any article on the page to clip it cleanly"
+                                : "माउस से किसी भी खबर पर सटीक बॉक्स खींचकर कटिंग देखें"
+                              : isEn
+                              ? "Click page to toggle 1x ↔ 1.75x zoom, or use Clip Article to select any story"
+                              : "पेज ज़ूम (1x ↔ 1.75x) करने के लिए क्लिक करें, या 'अखबार कटिंग' से खबर चुनें"}
                           </span>
                           <button
                             type="button"
@@ -1135,88 +1232,116 @@ export function EpaperViewerClient({
                             className="inline-flex items-center gap-1 rounded-lg bg-[#016BB7] px-3 py-1 font-bold text-white hover:bg-[#004E89]"
                           >
                             <Maximize2 className="h-3.5 w-3.5" />
-                            पूर्ण पृष्ठ ज़ूम व्यू
+                            {isEn ? "Full Page Zoom" : "पूर्ण पृष्ठ ज़ूम व्यू"}
                           </button>
                         </div>
 
-                        <div
-                          className={`relative overflow-hidden rounded-lg border border-slate-200 bg-white select-none ${
-                            clipMode ? "cursor-crosshair" : "cursor-zoom-in"
-                          }`}
-                          onMouseDown={(e) => {
-                            const rect = e.currentTarget.getBoundingClientRect();
-                            const x = ((e.clientX - rect.left) / rect.width) * 100;
-                            const y = ((e.clientY - rect.top) / rect.height) * 100;
-                            setDragStart({ x, y });
-                            setDragRect({ x, y, w: 0, h: 0 });
-                          }}
-                          onMouseMove={(e) => {
-                            if (!dragStart) return;
-                            const rect = e.currentTarget.getBoundingClientRect();
-                            const curX = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
-                            const curY = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
-                            setDragRect({
-                              x: Math.min(dragStart.x, curX),
-                              y: Math.min(dragStart.y, curY),
-                              w: Math.abs(curX - dragStart.x),
-                              h: Math.abs(curY - dragStart.y),
-                            });
-                          }}
-                          onMouseUp={() => {
-                            if (dragRect && dragRect.w > 4 && dragRect.h > 4) {
-                              void cropFromPageImage(dragRect);
-                            } else if (dragStart && currentPage.hotspots.length === 0 && pageImgRef.current) {
-                              const smartRect = detectSmartArticleRect(
-                                pageImgRef.current,
-                                dragStart.x,
-                                dragStart.y
-                              );
-                              void cropFromPageImage(smartRect);
-                            }
-                            setDragStart(null);
-                            setDragRect(null);
-                          }}
-                        >
-                          <img
-                            ref={pageImgRef}
-                            src={currentPage.imageUrl}
-                            alt={`${edition.displayDateHi} पृष्ठ ${currentPage.pageNumber}`}
-                            draggable={false}
-                            className="h-auto w-full object-contain"
-                          />
-                          {dragRect && dragRect.w > 1 && dragRect.h > 1 && (
+                        <div className={isSpreadView && secondSpreadPage ? "grid grid-cols-1 gap-4 xl:grid-cols-2" : ""}>
+                          <div
+                            className={`relative overflow-hidden rounded-lg border border-slate-200 bg-white select-none ${
+                              clipMode
+                                ? "cursor-crosshair"
+                                : zoom > 1.2
+                                ? "cursor-zoom-out"
+                                : "cursor-zoom-in"
+                            }`}
+                            onMouseDown={(e) => {
+                              if (!clipMode) return;
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              const x = ((e.clientX - rect.left) / rect.width) * 100;
+                              const y = ((e.clientY - rect.top) / rect.height) * 100;
+                              setDragStart({ x, y });
+                              setDragRect({ x, y, w: 0, h: 0 });
+                            }}
+                            onMouseMove={(e) => {
+                              if (!clipMode || !dragStart) return;
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              const curX = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+                              const curY = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+                              setDragRect({
+                                x: Math.min(dragStart.x, curX),
+                                y: Math.min(dragStart.y, curY),
+                                w: Math.abs(curX - dragStart.x),
+                                h: Math.abs(curY - dragStart.y),
+                              });
+                            }}
+                            onMouseUp={() => {
+                              if (!clipMode) {
+                                setFitMode("custom");
+                                setZoom((z) => (Math.abs(z - 1) < 0.05 ? 1.75 : 1));
+                                return;
+                              }
+                              if (dragRect && dragRect.w > 2 && dragRect.h > 2) {
+                                void cropFromPageImage(dragRect);
+                              } else {
+                                triggerToast(
+                                  isEn
+                                    ? "Drag a larger box over the article to clip it"
+                                    : "लेख क्लिप करने के लिए माउस खींचकर बड़ा बॉक्स बनाएं"
+                                );
+                              }
+                              setDragStart(null);
+                              setDragRect(null);
+                            }}
+                          >
+                            <img
+                              ref={pageImgRef}
+                              src={currentPage.imageUrl}
+                              alt={`${edition.displayDateHi} पृष्ठ ${currentPage.pageNumber}`}
+                              draggable={false}
+                              className="h-auto w-full object-contain"
+                            />
+                            {dragRect && dragRect.w > 1 && dragRect.h > 1 && (
+                              <div
+                                style={{
+                                  left: `${dragRect.x}%`,
+                                  top: `${dragRect.y}%`,
+                                  width: `${dragRect.w}%`,
+                                  height: `${dragRect.h}%`,
+                                }}
+                                className="pointer-events-none absolute border-2 border-[#B83232] bg-[#016BB7]/15"
+                              />
+                            )}
+                            {!clipMode &&
+                              currentPage.hotspots.map((hs) => (
+                                <button
+                                  key={hs.id}
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openHotspotArticle(hs, "text");
+                                  }}
+                                  style={{
+                                    left: `${hs.xPercent}%`,
+                                    top: `${hs.yPercent}%`,
+                                    width: `${hs.widthPercent}%`,
+                                    height: `${hs.heightPercent}%`,
+                                  }}
+                                  title={hs.headline}
+                                  className="group absolute rounded border border-transparent transition-all hover:border-emerald-400 hover:bg-emerald-400/15"
+                                >
+                                  <span className="pointer-events-none absolute top-2 left-1/2 hidden -translate-x-1/2 items-center gap-1 rounded-full bg-slate-900/90 px-2.5 py-1 text-[10px] font-bold whitespace-nowrap text-white shadow-lg group-hover:inline-flex">
+                                    <BookOpen className="h-3 w-3 text-emerald-400" />
+                                    <span>{isEn ? "Read Article" : "लेख पढ़ें"}</span>
+                                    <ArrowRight className="h-3 w-3" />
+                                  </span>
+                                </button>
+                              ))}
+                          </div>
+
+                          {isSpreadView && secondSpreadPage && secondSpreadPage.imageUrl && (
                             <div
-                              style={{
-                                left: `${dragRect.x}%`,
-                                top: `${dragRect.y}%`,
-                                width: `${dragRect.w}%`,
-                                height: `${dragRect.h}%`,
-                              }}
-                              className="pointer-events-none absolute border-2 border-[#B83232] bg-[#016BB7]/15"
-                            />
+                              className="relative cursor-pointer overflow-hidden rounded-lg border border-slate-200 bg-white select-none"
+                              onClick={() => setActivePageNum(secondSpreadPage.pageNumber)}
+                            >
+                              <img
+                                src={secondSpreadPage.imageUrl}
+                                alt={`${edition.displayDateHi} पृष्ठ ${secondSpreadPage.pageNumber}`}
+                                draggable={false}
+                                className="h-auto w-full object-contain"
+                              />
+                            </div>
                           )}
-                          {currentPage.hotspots.map((hs) => (
-                            <button
-                              key={hs.id}
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (clipMode) {
-                                  openHotspotArticle(hs, "clipping");
-                                } else {
-                                  openHotspotArticle(hs, "text");
-                                }
-                              }}
-                              style={{
-                                left: `${hs.xPercent}%`,
-                                top: `${hs.yPercent}%`,
-                                width: `${hs.widthPercent}%`,
-                                height: `${hs.heightPercent}%`,
-                              }}
-                              title={hs.headline}
-                              className="absolute border-2 border-transparent bg-amber-400/10 transition hover:border-[#B83232] hover:bg-amber-400/25"
-                            />
-                          ))}
                         </div>
                       </div>
                     ) : (
@@ -1755,18 +1880,28 @@ export function EpaperViewerClient({
                   )}
                 </div>
 
-                {activeHotspot.articleSlug && (
-                  <Link
-                    href={`/article/${activeHotspot.articleSlug}`}
-                    onClick={() => {
-                      stopSpeech();
-                      setActiveHotspot(null);
-                    }}
-                    className="rounded-lg bg-[#0F2942] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#091B2C]"
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSaveCurrentClip}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#016BB7] bg-sky-50 px-3 py-1.5 text-xs font-bold text-[#016BB7] hover:bg-sky-100"
                   >
-                    वेब आर्टिकल खोलें →
-                  </Link>
-                )}
+                    <Bookmark className="h-3.5 w-3.5" />
+                    {isEn ? "Save Clip" : "सेव क्लिप"}
+                  </button>
+                  {activeHotspot.articleSlug && (
+                    <Link
+                      href={`/article/${activeHotspot.articleSlug}`}
+                      onClick={() => {
+                        stopSpeech();
+                        setActiveHotspot(null);
+                      }}
+                      className="rounded-lg bg-[#0F2942] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#091B2C]"
+                    >
+                      {isEn ? "Open Web Article →" : "वेब आर्टिकल खोलें →"}
+                    </Link>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -1839,6 +1974,94 @@ export function EpaperViewerClient({
         </div>
       )}
 
+      {/* Saved Clips Slide-Over Drawer */}
+      {savedClipsDrawerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-slate-950/60 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="flex h-full w-full max-w-md flex-col bg-white p-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <div className="flex items-center gap-2">
+                <Bookmark className="h-5 w-5 text-[#016BB7]" />
+                <h3 className="text-base font-extrabold text-slate-900">
+                  {isEn ? "My Saved Clips" : "मेरे सेव किए गए क्लिप्स"}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSavedClipsDrawerOpen(false)}
+                className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+                aria-label={isEn ? "Close" : "बंद करें"}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="mt-4 flex-1 space-y-3 overflow-y-auto pr-1">
+              {savedClips.length === 0 ? (
+                <p className="py-12 text-center text-xs font-semibold text-slate-500">
+                  {isEn
+                    ? "No saved clippings yet. Open any article or clip and click 'Save Clip'."
+                    : "अभी कोई क्लिप सेव नहीं है। किसी भी लेख को खोलकर 'सेव क्लिप' पर क्लिक करें।"}
+                </p>
+              ) : (
+                savedClips.map((clip) => (
+                  <div
+                    key={clip.id}
+                    className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
+                  >
+                    <div className="flex items-center justify-between text-[11px] font-bold text-[#016BB7]">
+                      <span>{isEn ? `Page ${clip.pageNumber}` : `पृष्ठ ${clip.pageNumber}`}</span>
+                      <span className="text-slate-500">{clip.savedAt}</span>
+                    </div>
+                    <p className="line-clamp-2 text-xs font-extrabold text-slate-900">
+                      {clip.headlineText}
+                    </p>
+                    {clip.croppedImageDataUrl && (
+                      <img
+                        src={clip.croppedImageDataUrl}
+                        alt={clip.headlineText}
+                        className="max-h-36 w-full rounded border border-slate-200 bg-white object-contain"
+                      />
+                    )}
+                    <div className="flex items-center justify-between pt-1">
+                      {clip.articleSlug ? (
+                        <Link
+                          href={`/article/${clip.articleSlug}`}
+                          onClick={() => setSavedClipsDrawerOpen(false)}
+                          className="text-xs font-bold text-[#016BB7] hover:underline"
+                        >
+                          {isEn ? "Read Full Story →" : "पूरी खबर पढ़ें →"}
+                        </Link>
+                      ) : (
+                        <span className="text-[11px] text-slate-400">
+                          {isEn ? "Broadsheet Clip" : "ब्रॉडशीट क्लिप"}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => removeSavedClip(clip.id)}
+                        className="rounded p-1 text-rose-600 hover:bg-rose-50"
+                        title={isEn ? "Remove clip" : "हटाएं"}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-xl">
+          {toastMessage}
+        </div>
+      )}
     </div>
   );
 }
