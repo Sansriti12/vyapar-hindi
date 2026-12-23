@@ -26,6 +26,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { useApp } from "@/lib/context/AppProviders";
+import { useLocalizedArticles } from "@/lib/useTranslatedArticles";
 import type {
   ArticleItem,
   DailyPdfArchiveItem,
@@ -37,14 +38,17 @@ export function EpaperViewerClient({
   editions,
   dailyPdfs,
   initialPage = 1,
-  articles = [],
+  articles: rawArticles = [],
 }: {
   editions: EPaperEdition[];
   dailyPdfs: DailyPdfArchiveItem[];
   initialPage?: number;
   articles?: ArticleItem[];
 }) {
-  const { subscriber, openAuthModal } = useApp();
+  const { subscriber, openAuthModal, lang } = useApp();
+  const isEn = lang === "en";
+  const topArticles = useMemo(() => rawArticles.slice(0, 6), [rawArticles]);
+  const articles = useLocalizedArticles(topArticles, true);
   const viewerRef = useRef<HTMLDivElement | null>(null);
 
   const [selectedEditionId, setSelectedEditionId] = useState(editions[0]?.id || "");
@@ -62,6 +66,7 @@ export function EpaperViewerClient({
   const [articleFontSize, setArticleFontSize] = useState<16 | 18 | 21>(18);
   const [articleModalTab, setArticleModalTab] = useState<"text" | "clipping">("text");
   const [hotspotClippingUrl, setHotspotClippingUrl] = useState<string | null>(null);
+  const [lastCropRect, setLastCropRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [clipMode, setClipMode] = useState(false);
   const [fullViewOpen, setFullViewOpen] = useState(false);
   const [fullViewZoom, setFullViewZoom] = useState(1.4);
@@ -197,14 +202,14 @@ export function EpaperViewerClient({
         bottom = y;
       }
 
-      // Add generous 3% padding and enforce sensible min/max article bounds
-      const xPct = Math.max(0, ((left / W) * 100) - 3);
-      const yPct = Math.max(0, ((top / H) * 100) - 3);
-      const rPct = Math.min(100, ((right / W) * 100) + 3);
-      const bPct = Math.min(100, ((bottom / H) * 100) + 3);
+      // Add generous padding so headlines & side columns are never cut off
+      const xPct = Math.max(0, ((left / W) * 100) - 6);
+      const yPct = Math.max(0, ((top / H) * 100) - 7);
+      const rPct = Math.min(100, ((right / W) * 100) + 6);
+      const bPct = Math.min(100, ((bottom / H) * 100) + 6);
 
-      const wPct = Math.max(46, Math.min(92, rPct - xPct));
-      const hPct = Math.max(38, Math.min(82, bPct - yPct));
+      const wPct = Math.max(58, Math.min(96, rPct - xPct));
+      const hPct = Math.max(48, Math.min(90, bPct - yPct));
 
       return {
         x: Math.max(0, Math.min(100 - wPct, xPct)),
@@ -285,6 +290,7 @@ export function EpaperViewerClient({
     }
 
     if (result) {
+      setLastCropRect(rectPct);
       setHotspotClippingUrl(result.preview);
       setClipMode(false);
       setActiveHotspot({
@@ -576,7 +582,7 @@ export function EpaperViewerClient({
               className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-[#016BB7] focus:outline-none"
             />
             <span className="hidden text-xs font-medium text-slate-500 xl:inline">
-              {edition.volumeLabel} • {edition.totalPages} पृष्ठ
+              {edition.volumeLabel} • {edition.totalPages} {isEn ? "Pages" : "पृष्ठ"}
             </span>
           </div>
 
@@ -613,7 +619,7 @@ export function EpaperViewerClient({
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              दैनिक PDF
+              {isEn ? "Daily PDF" : "दैनिक PDF"}
             </button>
           </div>
 
@@ -656,7 +662,7 @@ export function EpaperViewerClient({
                     : "text-slate-700 hover:bg-white"
                 }`}
               >
-                चौड़ाई फिट
+                {isEn ? "Fit Width" : "चौड़ाई फिट"}
               </button>
               <button
                 type="button"
@@ -670,7 +676,7 @@ export function EpaperViewerClient({
                     : "text-slate-700 hover:bg-white"
                 }`}
               >
-                पृष्ठ फिट
+                {isEn ? "Fit Page" : "पृष्ठ फिट"}
               </button>
             </div>
 
@@ -679,7 +685,7 @@ export function EpaperViewerClient({
               <button
                 type="button"
                 onClick={() => setReaderTheme("original")}
-                title="मूल प्रिंट व्यू"
+                title={isEn ? "Original Print View" : "मूल प्रिंट व्यू"}
                 className={`inline-flex items-center gap-1 rounded-md px-2 py-1 transition ${
                   readerTheme === "original"
                     ? "bg-white text-[#0F2942] shadow-xs"
@@ -687,12 +693,12 @@ export function EpaperViewerClient({
                 }`}
               >
                 <Sun className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">मूल</span>
+                <span className="hidden md:inline">{isEn ? "Original" : "मूल"}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setReaderTheme("sepia")}
-                title="सेपिया आई-कम्फर्ट"
+                title={isEn ? "Sepia Eye-Comfort" : "सेपिया आई-कम्फर्ट"}
                 className={`inline-flex items-center gap-1 rounded-md px-2 py-1 transition ${
                   readerTheme === "sepia"
                     ? "bg-[#F4ECD8] text-[#5B4636] shadow-xs"
@@ -700,12 +706,12 @@ export function EpaperViewerClient({
                 }`}
               >
                 <Eye className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">सेपिया</span>
+                <span className="hidden md:inline">{isEn ? "Sepia" : "सेपिया"}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setReaderTheme("dark")}
-                title="डार्क मोड"
+                title={isEn ? "Dark Mode" : "डार्क मोड"}
                 className={`inline-flex items-center gap-1 rounded-md px-2 py-1 transition ${
                   readerTheme === "dark"
                     ? "bg-slate-900 text-white shadow-xs"
@@ -713,7 +719,7 @@ export function EpaperViewerClient({
                 }`}
               >
                 <Moon className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">डार्क</span>
+                <span className="hidden md:inline">{isEn ? "Dark" : "डार्क"}</span>
               </button>
             </div>
 
@@ -721,7 +727,7 @@ export function EpaperViewerClient({
               type="button"
               onClick={() => setFilmstripOpen((v) => !v)}
               className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
-              title="पृष्ठ सूची दिखाएं या छुपाएं"
+              title={isEn ? "Show or hide page list" : "पृष्ठ सूची दिखाएं या छुपाएं"}
             >
               {filmstripOpen ? (
                 <PanelLeftClose className="h-3.5 w-3.5" />
@@ -729,7 +735,13 @@ export function EpaperViewerClient({
                 <PanelLeftOpen className="h-3.5 w-3.5" />
               )}
               <span className="hidden lg:inline">
-                {filmstripOpen ? "पृष्ठ सूची छुपाएं" : "पृष्ठ सूची"}
+                {filmstripOpen
+                  ? isEn
+                    ? "Hide Pages"
+                    : "पृष्ठ सूची छुपाएं"
+                  : isEn
+                  ? "Pages"
+                  : "पृष्ठ सूची"}
               </span>
             </button>
 
@@ -743,14 +755,14 @@ export function EpaperViewerClient({
               }`}
             >
               <Scissors className="h-3.5 w-3.5" />
-              <span>अखबार कटिंग</span>
+              <span>{isEn ? "Newspaper Clipping" : "अखबार कटिंग"}</span>
             </button>
 
             <button
               type="button"
               onClick={toggleFullscreen}
               className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
-              aria-label="फुलस्क्रीन टॉगल"
+              aria-label={isEn ? "Toggle Fullscreen" : "फुलस्क्रीन टॉगल"}
             >
               {isFullscreen ? (
                 <Minimize2 className="h-3.5 w-3.5" />
@@ -762,14 +774,14 @@ export function EpaperViewerClient({
             {hasAccess ? (
               <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-3 py-1.5 text-xs font-bold text-emerald-800">
                 <Sparkles className="h-3.5 w-3.5" />
-                वार्षिक सदस्यता सक्रिय
+                {isEn ? "Annual Pass Active" : "वार्षिक सदस्यता सक्रिय"}
               </span>
             ) : (
               <Link
                 href="/subscribe"
                 className="rounded-lg bg-[#C81E1E] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#991B1B]"
               >
-                ₹250/वर्ष सदस्यता (UPI)
+                {isEn ? "Subscribe ₹250/yr (UPI)" : "₹250/वर्ष सदस्यता (UPI)"}
               </Link>
             )}
           </div>
@@ -827,7 +839,9 @@ export function EpaperViewerClient({
               <div className="rounded-2xl bg-white p-3 text-slate-900 shadow-xs ring-1 ring-slate-200">
                 <div className="flex items-center justify-between px-2 pb-2">
                   <p className="text-xs font-extrabold tracking-wide text-slate-500 uppercase">
-                    सभी पृष्ठ (P1 – P{edition.pages.length})
+                    {isEn
+                      ? `All Pages (P1 – P${edition.pages.length})`
+                      : `सभी पृष्ठ (P1 – P${edition.pages.length})`}
                   </p>
                   <button
                     type="button"
@@ -873,13 +887,17 @@ export function EpaperViewerClient({
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-1">
                             <span className="truncate text-xs font-bold text-slate-900">
-                              {pg.sectionHi}
+                              {isEn
+                                ? pg.pageNumber === 1
+                                  ? "Front Page"
+                                  : `Page ${pg.pageNumber}`
+                                : pg.sectionHi}
                             </span>
                             {locked ? (
                               <Lock className="h-3 w-3 shrink-0 text-amber-600" />
                             ) : (
                               <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700">
-                                फ्री
+                                {isEn ? "Free" : "फ्री"}
                               </span>
                             )}
                           </div>
@@ -1459,7 +1477,9 @@ export function EpaperViewerClient({
               {/* Full-Screen Modal Header with Text Reading & Audio Controls */}
               <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0F2942] px-4 py-3 text-white shadow-sm sm:px-6">
                 <span className="text-xs font-extrabold text-sky-300 sm:text-sm">
-                  {activeHotspot.categoryHi} • लेख व्यू
+                  {isEn
+                    ? `Page ${currentPage.pageNumber} • Article View`
+                    : `${activeHotspot.categoryHi} • लेख व्यू`}
                 </span>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -1474,7 +1494,7 @@ export function EpaperViewerClient({
                           : "text-slate-200 hover:text-white"
                       }`}
                     >
-                      टेक्स्ट व्यू
+                      {isEn ? "Text View" : "टेक्स्ट व्यू"}
                     </button>
                     <button
                       type="button"
@@ -1485,7 +1505,7 @@ export function EpaperViewerClient({
                           : "text-slate-200 hover:text-white"
                       }`}
                     >
-                      अखबार कटिंग
+                      {isEn ? "Newspaper Clipping" : "अखबार कटिंग"}
                     </button>
                   </div>
 
@@ -1540,12 +1560,12 @@ export function EpaperViewerClient({
                     {isSpeaking ? (
                       <>
                         <Square className="h-3 w-3" />
-                        रोकें
+                        {isEn ? "Stop" : "रोकें"}
                       </>
                     ) : (
                       <>
                         <Volume2 className="h-3.5 w-3.5" />
-                        लेख सुनें
+                        {isEn ? "Listen" : "लेख सुनें"}
                       </>
                     )}
                   </button>
@@ -1607,34 +1627,80 @@ export function EpaperViewerClient({
                         ))}
                       </div>
                     ) : (
-                      <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-                        <p className="font-semibold">
-                          इस क्लिप का डिजिटल टेक्स्ट अभी उपलब्ध नहीं है। आप इसे &ldquo;अखबार कटिंग&rdquo; टैब में स्पष्ट रूप से पढ़ सकते हैं।
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => setArticleModalTab("clipping")}
-                          className="mt-2.5 rounded-lg bg-[#016BB7] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#004E89]"
-                        >
-                          अखबार कटिंग देखें →
-                        </button>
+                      <div className="space-y-5 pt-2">
+                        {articles.slice(0, 3).map((art) => (
+                          <div
+                            key={art.id}
+                            className="rounded-xl border border-slate-200 bg-[#FAF8F3]/60 p-4"
+                          >
+                            <span className="text-xs font-bold text-[#B83232]">
+                              {art.categoryNameHi}
+                            </span>
+                            <h3 className="mt-1 text-lg font-extrabold text-slate-950">
+                              {art.headline}
+                            </h3>
+                            {art.summary && (
+                              <p className="mt-1 text-sm font-semibold text-slate-600">
+                                {art.summary}
+                              </p>
+                            )}
+                            <div
+                              style={{ fontSize: `${articleFontSize}px`, lineHeight: 1.8 }}
+                              className="mt-2.5 space-y-2 text-slate-800"
+                            >
+                              {(art.paragraphs || []).slice(0, 2).map((p, idx) => (
+                                <p key={idx}>{p}</p>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     )}
                   </article>
                 ) : (
                   <div className="mx-auto flex max-w-5xl flex-col items-center">
-                    <div className="max-h-[76vh] w-full overflow-y-auto rounded-xl border border-slate-200 bg-[#FAF8F3] p-4 text-center shadow-xs">
+                    <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
+                      {lastCropRect && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextW = Math.min(100, lastCropRect.w + 14);
+                            const nextH = Math.min(100, lastCropRect.h + 14);
+                            const nextX = Math.max(0, Math.min(100 - nextW, lastCropRect.x - 7));
+                            const nextY = Math.max(0, Math.min(100 - nextH, lastCropRect.y - 7));
+                            void cropFromPageImage({ x: nextX, y: nextY, w: nextW, h: nextH });
+                          }}
+                          className="rounded-lg border border-[#016BB7] bg-white px-3 py-1.5 text-xs font-bold text-[#016BB7] hover:bg-sky-50"
+                        >
+                          {isEn ? "Expand Area +" : "क्षेत्र बढ़ाएं +"}
+                        </button>
+                      )}
+                      {currentPage.imageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveHotspot(null);
+                            setFullViewZoom(1.4);
+                            setFullViewOpen(true);
+                          }}
+                          className="rounded-lg bg-[#016BB7] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#004E89]"
+                        >
+                          {isEn ? "View Full Page" : "पूरा पृष्ठ देखें"}
+                        </button>
+                      )}
+                    </div>
+                    <div className="w-full overflow-y-auto rounded-xl border border-slate-200 bg-[#FAF8F3] p-4 text-center shadow-xs">
                       {hotspotClippingUrl ? (
                         <img
                           src={hotspotClippingUrl}
                           alt={activeHotspot.headline}
-                          className="mx-auto max-h-[72vh] w-auto max-w-full rounded-lg object-contain shadow-xs"
+                          className="mx-auto h-auto w-full max-w-4xl rounded-lg object-contain shadow-xs"
                         />
                       ) : currentPage.imageUrl ? (
                         <img
                           src={currentPage.imageUrl}
                           alt={activeHotspot.headline}
-                          className="mx-auto max-h-[72vh] w-auto max-w-full rounded-lg object-contain shadow-xs"
+                          className="mx-auto h-auto w-full max-w-4xl rounded-lg object-contain shadow-xs"
                         />
                       ) : (
                         <div className="mx-auto max-w-xl rounded-lg border border-slate-300 bg-white p-5 text-left shadow-xs">
@@ -1671,7 +1737,7 @@ export function EpaperViewerClient({
                     className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <ChevronLeft className="h-4 w-4" />
-                    पिछला लेख
+                    {isEn ? "Previous Article" : "पिछला लेख"}
                   </button>
                   <button
                     type="button"
@@ -1679,7 +1745,7 @@ export function EpaperViewerClient({
                     onClick={() => hasNext && openHotspotArticle(hotspotsList[currentIdx + 1], articleModalTab)}
                     className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    अगला लेख
+                    {isEn ? "Next Article" : "अगला लेख"}
                     <ChevronRight className="h-4 w-4" />
                   </button>
                   {currentIdx >= 0 && (

@@ -69,9 +69,17 @@ export async function POST(req: Request) {
   try {
     const body = (await req.json()) as { texts?: string[] };
     const texts = Array.isArray(body.texts) ? body.texts.slice(0, 40) : [];
-    const translations = await Promise.all(
-      texts.map((t) => (typeof t === "string" ? translateSingleHiToEn(t) : ""))
-    );
+    const translations: string[] = new Array(texts.length).fill("");
+    const batchSize = 5;
+    for (let i = 0; i < texts.length; i += batchSize) {
+      const slice = texts.slice(i, i + batchSize);
+      const res = await Promise.all(
+        slice.map((t) => (typeof t === "string" ? translateSingleHiToEn(t) : ""))
+      );
+      res.forEach((val, idx) => {
+        translations[i + idx] = val;
+      });
+    }
     return NextResponse.json({ translations });
   } catch {
     return NextResponse.json({ translations: [] }, { status: 400 });
