@@ -25,9 +25,13 @@ export interface ArticleItem {
   legacyId?: string;
   categorySlug: CategorySlug;
   categoryNameHi: string;
+  categoryNameEn?: string;
   headline: string;
+  headlineEn?: string;
   summary: string;
+  summaryEn?: string;
   paragraphs: string[];
+  paragraphsEn?: string[];
   imageUrl: string;
   imageCaption: string;
   authorName: string;

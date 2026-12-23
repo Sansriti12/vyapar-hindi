@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/lib/context/AppProviders";
 import type {
+  ArticleItem,
   DailyPdfArchiveItem,
   EPaperEdition,
   EPaperHotspot,
@@ -36,10 +37,12 @@ export function EpaperViewerClient({
   editions,
   dailyPdfs,
   initialPage = 1,
+  articles = [],
 }: {
   editions: EPaperEdition[];
   dailyPdfs: DailyPdfArchiveItem[];
   initialPage?: number;
+  articles?: ArticleItem[];
 }) {
   const { subscriber, openAuthModal } = useApp();
   const viewerRef = useRef<HTMLDivElement | null>(null);
@@ -939,15 +942,78 @@ export function EpaperViewerClient({
                         </article>
                       ))
                     ) : (
-                      <div className="rounded-xl bg-white p-5 ring-1 ring-slate-200">
-                        <h2 className="text-lg font-bold text-slate-900">
-                          {currentPage.leadHeadline}
-                        </h2>
-                        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-700">
-                          {currentPage.secondaryHeadlines.map((h, i) => (
-                            <li key={i}>{h}</li>
-                          ))}
-                        </ul>
+                      <div className="space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-950">
+                          <span>
+                            इस संस्करण के पृष्ठ {currentPage.pageNumber} की प्रमुख डिजिटल खबरें नीचे उपलब्ध हैं:
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setViewMode("print")}
+                            className="rounded-lg bg-[#016BB7] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#004E89]"
+                          >
+                            मूल अखबार पृष्ठ (Print View) देखें
+                          </button>
+                        </div>
+                        {(() => {
+                          const pageMatched = articles.filter(
+                            (a) => a.epaperPageNumber === currentPage.pageNumber
+                          );
+                          const startIdx = ((currentPage.pageNumber - 1) * 3) % Math.max(1, articles.length);
+                          const fallbackSlice =
+                            pageMatched.length > 0
+                              ? pageMatched
+                              : articles.slice(startIdx, startIdx + 3).length > 0
+                              ? articles.slice(startIdx, startIdx + 3)
+                              : articles.slice(0, 3);
+
+                          if (fallbackSlice.length === 0) {
+                            return (
+                              <div className="rounded-xl bg-white p-5 ring-1 ring-slate-200">
+                                <h2 className="text-lg font-bold text-slate-900">
+                                  {currentPage.leadHeadline}
+                                </h2>
+                                {currentPage.secondaryHeadlines.length > 0 && (
+                                  <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-700">
+                                    {currentPage.secondaryHeadlines.map((h, i) => (
+                                      <li key={i}>{h}</li>
+                                    ))}
+                                  </ul>
+                                )}
+                              </div>
+                            );
+                          }
+
+                          return fallbackSlice.map((art) => (
+                            <article
+                              key={art.id}
+                              className="rounded-xl bg-white p-5 shadow-xs ring-1 ring-slate-200"
+                            >
+                              <span className="text-xs font-bold text-[#C81E1E]">
+                                {art.categoryNameHi}
+                              </span>
+                              <h2 className="mt-1 text-lg font-extrabold text-slate-950">
+                                {art.headline}
+                              </h2>
+                              {art.summary && (
+                                <p className="mt-1 text-sm font-semibold text-slate-600">
+                                  {art.summary}
+                                </p>
+                              )}
+                              <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-800">
+                                {(art.paragraphs || []).slice(0, 3).map((p, idx) => (
+                                  <p key={idx}>{p}</p>
+                                ))}
+                              </div>
+                              <Link
+                                href={`/article/${art.slug}`}
+                                className="mt-3 inline-block text-xs font-bold text-[#1E3A8A] hover:underline"
+                              >
+                                पूर्ण वेब रिपोर्ट पढ़ें →
+                              </Link>
+                            </article>
+                          ));
+                        })()}
                       </div>
                     )}
                   </div>

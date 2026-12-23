@@ -8,6 +8,7 @@ import {
   hashToken,
   verifyPassword,
 } from "../lib/auth.js";
+import { translateArticleToEn } from "../lib/translate.js";
 
 async function requireStaffAuth(req: FastifyRequest, reply: FastifyReply) {
   const token = req.headers.authorization?.replace(/^Bearer\s+/i, "").trim();
@@ -165,6 +166,37 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
     const autoSummary =
       d.summary?.trim() || d.paragraphs[0]?.slice(0, 180) || d.headline;
 
+    const translationsToCreate: Array<{
+      language: string;
+      slug: string;
+      headline: string;
+      summary: string;
+      paragraphs: string[];
+    }> = [
+      {
+        language: d.language,
+        slug: autoSlug,
+        headline: d.headline,
+        summary: autoSummary,
+        paragraphs: d.paragraphs,
+      },
+    ];
+
+    if (d.language === "hi") {
+      const en = await translateArticleToEn({
+        headline: d.headline,
+        summary: autoSummary,
+        paragraphs: d.paragraphs,
+      });
+      translationsToCreate.push({
+        language: "en",
+        slug: autoSlug,
+        headline: en.headline,
+        summary: en.summary,
+        paragraphs: en.paragraphs,
+      });
+    }
+
     const created = await prisma.article.create({
       data: {
         publicationId: d.publicationId,
@@ -176,13 +208,7 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
         authorName: d.authorName || "व्यापार समाचार ब्यूरो",
         tags: d.tags,
         translations: {
-          create: {
-            language: d.language,
-            slug: autoSlug,
-            headline: d.headline,
-            summary: autoSummary,
-            paragraphs: d.paragraphs,
-          },
+          create: translationsToCreate,
         },
       },
       include: { translations: true, category: true },
@@ -252,6 +278,14 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
       existing.translations.find((t) => t.language === d.language) ||
       existing.translations[0];
     if (targetTrans && (d.headline || d.summary || d.paragraphs)) {
+      const nextHeadline = d.headline || targetTrans.headline;
+      const nextSummary = d.summary ?? targetTrans.summary;
+      const nextParagraphs =
+        d.paragraphs ||
+        (Array.isArray(targetTrans.paragraphs)
+          ? (targetTrans.paragraphs as string[])
+          : []);
+
       await prisma.articleTranslation.update({
         where: { id: targetTrans.id },
         data: {
@@ -260,6 +294,32 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
           ...(d.paragraphs ? { paragraphs: d.paragraphs } : {}),
         },
       });
+
+      if (targetTrans.language === "hi") {
+        const en = await translateArticleToEn({
+          headline: nextHeadline,
+          summary: nextSummary,
+          paragraphs: nextParagraphs,
+        });
+        await prisma.articleTranslation.upsert({
+          where: {
+            articleId_language: { articleId: id, language: "en" },
+          },
+          create: {
+            articleId: id,
+            language: "en",
+            slug: targetTrans.slug,
+            headline: en.headline,
+            summary: en.summary,
+            paragraphs: en.paragraphs,
+          },
+          update: {
+            headline: en.headline,
+            summary: en.summary,
+            paragraphs: en.paragraphs,
+          },
+        });
+      }
     }
 
     return { success: true, data: updated };

@@ -16,6 +16,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { useApp } from "@/lib/context/AppProviders";
+import { useLocalizedArticle, useLocalizedArticles } from "@/lib/useTranslatedArticles";
 import type {
   ArticleItem,
   EPaperEdition,
@@ -114,9 +115,9 @@ const BODY_FONT_SIZES = [16, 18, 21] as const;
 const TTS_SPEEDS = [1, 1.25, 1.5] as const;
 
 export function ArticleReaderClient({
-  article,
-  related,
-  topRead = [],
+  article: rawArticle,
+  related: rawRelated,
+  topRead: rawTopRead = [],
   mandiRates = [],
   latestEdition,
 }: {
@@ -127,6 +128,9 @@ export function ArticleReaderClient({
   latestEdition?: EPaperEdition;
 }) {
   const { isSaved, toggleSavedSlug } = useApp();
+  const article = useLocalizedArticle(rawArticle);
+  const related = useLocalizedArticles(rawRelated);
+  const topRead = useLocalizedArticles(rawTopRead);
   const [fontIdx, setFontIdx] = useState<number>(1); // default 18px
   const [ttsState, setTtsState] = useState<"idle" | "playing" | "paused">("idle");
   const [ttsSpeedIdx, setTtsSpeedIdx] = useState<number>(0);

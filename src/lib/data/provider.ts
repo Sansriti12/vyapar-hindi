@@ -96,9 +96,16 @@ function mapApiArticle(raw: Record<string, unknown>): ArticleItem {
     categorySlug: slug,
     categoryNameHi:
       String(categoryObj.nameHi || categoryObj.name || catMeta?.nameHi || "व्यापार"),
+    categoryNameEn:
+      String(categoryObj.nameEn || catMeta?.nameEn || "Business"),
     headline,
+    headlineEn: typeof raw.headlineEn === "string" ? raw.headlineEn : undefined,
     summary,
+    summaryEn: typeof raw.summaryEn === "string" ? raw.summaryEn : undefined,
     paragraphs: rawTeasers.length > 0 ? rawTeasers : [summary],
+    paragraphsEn: Array.isArray(raw.teaserParagraphsEn)
+      ? raw.teaserParagraphsEn.filter((p): p is string => typeof p === "string")
+      : undefined,
     imageUrl:
       String(raw.featuredImageUrl || raw.imageUrl || "/images/articles/trade-shipping.jpg"),
     imageCaption: String(raw.imageCaption || headline),

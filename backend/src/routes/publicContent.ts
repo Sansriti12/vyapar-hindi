@@ -49,6 +49,7 @@ function serializeArticle(
   lang: string
 ) {
   const trans = pickTranslation(art.translations, lang);
+  const enTrans = art.translations.find((t) => t.language === "en");
   const catName =
     lang === "gu"
       ? art.category.nameGu
@@ -63,6 +64,9 @@ function serializeArticle(
     headline: trans?.headline || "",
     summary: trans?.summary || "",
     teaserParagraphs: Array.isArray(trans?.paragraphs) ? trans.paragraphs : [],
+    headlineEn: enTrans?.headline || undefined,
+    summaryEn: enTrans?.summary || undefined,
+    teaserParagraphsEn: Array.isArray(enTrans?.paragraphs) ? enTrans.paragraphs : undefined,
     featuredImageUrl: art.featuredImageUrl,
     imageCaption: art.imageCaption,
     authorName: art.authorName,

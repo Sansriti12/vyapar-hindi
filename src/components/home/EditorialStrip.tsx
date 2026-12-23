@@ -1,9 +1,16 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import { BookOpen, Clock, ArrowRight } from "lucide-react";
+import { useApp } from "@/lib/context/AppProviders";
+import { useLocalizedArticles } from "@/lib/useTranslatedArticles";
 import type { ArticleItem } from "@/lib/types";
 
-export function EditorialStrip({ articles }: { articles: ArticleItem[] }) {
+export function EditorialStrip({ articles: rawArticles }: { articles: ArticleItem[] }) {
+  const { lang } = useApp();
+  const isEn = lang === "en";
+  const articles = useLocalizedArticles(rawArticles);
   const opinionStories = articles
     .filter((a) => a.categorySlug === "editorial" || a.categorySlug === "columns")
     .slice(0, 3);
@@ -17,17 +24,17 @@ export function EditorialStrip({ articles }: { articles: ArticleItem[] }) {
           <div>
             <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-[#B83232] uppercase">
               <BookOpen className="h-4 w-4" />
-              संपादकीय एवं विशेष स्तंभ
+              {isEn ? "Editorial & Special Columns" : "संपादकीय एवं विशेष स्तंभ"}
             </span>
             <h2 className="mt-1 text-2xl font-extrabold text-[#111827] sm:text-[26px]">
-              संपादकीय पृष्ठ और बाजार विश्लेषण
+              {isEn ? "Editorial Page & Market Analysis" : "संपादकीय पृष्ठ और बाजार विश्लेषण"}
             </h2>
           </div>
           <Link
             href="/category/editorial"
             className="inline-flex items-center gap-1 text-sm font-bold text-[#B83232] hover:underline"
           >
-            सभी संपादकीय पढ़ें <ArrowRight className="h-4 w-4" />
+            {isEn ? "Read All Editorials" : "सभी संपादकीय पढ़ें"} <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 

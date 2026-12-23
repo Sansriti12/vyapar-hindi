@@ -1,6 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
-import { getEPaperEditions } from "@/lib/data/provider";
+import { getEPaperEditions, getHomepageBundle } from "@/lib/data/provider";
 import { EpaperViewerClient } from "@/components/epaper/EpaperViewerClient";
 
 export const dynamic = "force-dynamic";
@@ -19,13 +19,17 @@ export default async function EpaperPage({
 }) {
   const { page } = await searchParams;
   const initialPage = Math.max(1, parseInt(page || "1", 10) || 1);
-  const { editions, dailyPdfs } = await getEPaperEditions();
+  const [{ editions, dailyPdfs }, bundle] = await Promise.all([
+    getEPaperEditions(),
+    getHomepageBundle(),
+  ]);
 
   return (
     <EpaperViewerClient
       editions={editions}
       dailyPdfs={dailyPdfs}
       initialPage={initialPage}
+      articles={bundle.allArticles}
     />
   );
 }

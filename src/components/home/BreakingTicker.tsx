@@ -4,12 +4,13 @@ import React from "react";
 import Link from "next/link";
 import { Zap } from "lucide-react";
 import { useApp } from "@/lib/context/AppProviders";
+import { useLocalizedArticles } from "@/lib/useTranslatedArticles";
 import type { ArticleItem } from "@/lib/types";
 
 export function BreakingTicker({ articles }: { articles: ArticleItem[] }) {
   const { lang } = useApp();
   const isEn = lang === "en";
-  const items = articles;
+  const items = useLocalizedArticles(articles);
 
   return (
     <div className="border-b border-[#C5DDF0] bg-[#F0F6FA]">

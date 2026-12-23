@@ -71,9 +71,9 @@ export function Header() {
           <div className="no-scrollbar flex min-w-0 items-center gap-3 overflow-x-auto">
             <span className="hidden shrink-0 font-medium text-sky-100 md:inline">
               {new Intl.DateTimeFormat(isEn ? "en-IN" : "hi-IN", {
-                weekday: "long",
+                ...(isEn ? {} : { weekday: "long" }),
                 day: "numeric",
-                month: "long",
+                month: isEn ? "short" : "long",
                 year: "numeric",
                 timeZone: "Asia/Kolkata",
               }).format(new Date())}{" "}
@@ -83,26 +83,37 @@ export function Header() {
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
               LIVE
             </span>
-            <div className="flex shrink-0 items-center gap-3">
-              {MARKET_BENCHMARKS.map((m) => (
-                <Link
-                  key={m.symbol}
-                  href={m.symbol === "USDINR" ? "/category/udyog" : "/category/corporate"}
-                  className="flex items-center gap-1.5 whitespace-nowrap rounded px-1 py-0.5 transition hover:bg-white/10"
-                >
-                  <span className="font-bold text-white">{m.labelHi}</span>
-                  <span className="font-mono text-sky-100">{m.value}</span>
-                  <span
-                    className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${
-                      m.isUp
-                        ? "bg-emerald-500/20 text-emerald-300"
-                        : "bg-red-500/20 text-red-300"
+            <div className="flex shrink-0 items-center gap-2">
+              {MARKET_BENCHMARKS.map((m) => {
+                const label = isEn
+                  ? m.symbol === "SENSEX"
+                    ? "Sensex"
+                    : m.symbol === "NIFTY"
+                    ? "Nifty 50"
+                    : "USD/INR"
+                  : m.labelHi;
+                return (
+                  <Link
+                    key={m.symbol}
+                    href={m.symbol === "USD/INR" ? "/category/udyog" : "/category/corporate"}
+                    className={`items-center gap-1 whitespace-nowrap rounded px-1 py-0.5 transition hover:bg-white/10 ${
+                      m.symbol === "USD/INR" ? "hidden 2xl:flex" : "flex"
                     }`}
                   >
-                    {m.isUp ? "▲" : "▼"} {m.percent}
-                  </span>
-                </Link>
-              ))}
+                    <span className="font-bold text-white">{label}</span>
+                    <span className="font-mono text-sky-100">{m.value}</span>
+                    <span
+                      className={`rounded px-1 py-0.5 text-[11px] font-bold ${
+                        m.isUp
+                          ? "bg-emerald-500/20 text-emerald-300"
+                          : "bg-red-500/20 text-red-300"
+                      }`}
+                    >
+                      {m.isUp ? "▲" : "▼"} {m.percent}
+                    </span>
+                  </Link>
+                );
+              })}
             </div>
             <div className="hidden items-center gap-2 border-l border-white/20 pl-3 2xl:flex">
               <Link
@@ -235,7 +246,9 @@ export function Header() {
         >
           <Link
             href="/"
-            className={`rounded-lg px-2.5 py-1.5 text-[15px] font-bold transition ${
+            className={`whitespace-nowrap rounded-lg px-2 py-1.5 font-bold transition ${
+              isEn ? "text-[14px]" : "text-[15px]"
+            } ${
               pathname === "/"
                 ? "bg-[#E3F0FA] text-[#016BB7]"
                 : "text-[#1F2937] hover:bg-[#F0F6FA] hover:text-[#016BB7]"
@@ -250,7 +263,9 @@ export function Header() {
               <Link
                 key={cat.id}
                 href={href}
-                className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[15px] font-bold transition ${
+                className={`whitespace-nowrap rounded-lg px-2 py-1.5 font-bold transition ${
+                  isEn ? "text-[14px]" : "text-[15px]"
+                } ${
                   active
                     ? "bg-[#016BB7] text-white"
                     : "text-[#1F2937] hover:bg-[#F0F6FA] hover:text-[#016BB7]"

@@ -9,6 +9,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
+import { useLocalizedArticles } from "@/lib/useTranslatedArticles";
 import type { ArticleItem, CategoryMeta } from "@/lib/types";
 
 interface SubBeatOption {
@@ -118,13 +119,15 @@ const CATEGORY_WIDGET_RATES: Record<string, { title: string; rows: CategoryTicke
 
 export function CategoryTerminalClient({
   category,
-  articles,
-  popularArticles,
+  articles: rawArticles,
+  popularArticles: rawPopularArticles,
 }: {
   category: CategoryMeta;
   articles: ArticleItem[];
   popularArticles: ArticleItem[];
 }) {
+  const articles = useLocalizedArticles(rawArticles);
+  const popularArticles = useLocalizedArticles(rawPopularArticles);
   const [selectedSubBeat, setSelectedSubBeat] = useState("all");
   const [selectedCity, setSelectedCity] = useState("all");
   const [visibleStreamCount, setVisibleStreamCount] = useState(6);

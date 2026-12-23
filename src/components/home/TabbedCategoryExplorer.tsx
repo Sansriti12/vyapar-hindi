@@ -4,15 +4,20 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Clock } from "lucide-react";
 import { EXPLORER_TAB_SLUGS, getCategoryBySlug } from "@/lib/data/categories";
+import { useApp } from "@/lib/context/AppProviders";
+import { useLocalizedArticles } from "@/lib/useTranslatedArticles";
 import type { ArticleItem, CategorySlug } from "@/lib/types";
 
 export function TabbedCategoryExplorer({
-  articles,
+  articles: rawArticles,
   excludeSlugs = [],
 }: {
   articles: ArticleItem[];
   excludeSlugs?: string[];
 }) {
+  const { lang } = useApp();
+  const isEn = lang === "en";
+  const articles = useLocalizedArticles(rawArticles);
   const [activeTab, setActiveTab] = useState<"all" | CategorySlug>("all");
 
   const dedupedArticles = useMemo(() => {

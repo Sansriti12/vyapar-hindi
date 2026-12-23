@@ -12,6 +12,7 @@ import {
   TrendingDown,
 } from "lucide-react";
 import { useApp } from "@/lib/context/AppProviders";
+import { useLocalizedArticle, useLocalizedArticles } from "@/lib/useTranslatedArticles";
 import type {
   ArticleItem,
   EPaperEdition,
@@ -107,13 +108,15 @@ function Sparkline({ isUp, seed }: { isUp: boolean; seed: number }) {
 }
 
 export function HeroSection({
-  leadStory,
-  quickStories,
+  leadStory: rawLeadStory,
+  quickStories: rawQuickStories,
   mandiRates,
   latestEdition,
 }: HeroSectionProps) {
   const { lang } = useApp();
   const isEn = lang === "en";
+  const leadStory = useLocalizedArticle(rawLeadStory);
+  const quickStories = useLocalizedArticles(rawQuickStories);
   const [selectedCity, setSelectedCity] = useState("all");
   const [digestContact, setDigestContact] = useState("");
   const [digestSavedMsg, setDigestSavedMsg] = useState<string | null>(null);
