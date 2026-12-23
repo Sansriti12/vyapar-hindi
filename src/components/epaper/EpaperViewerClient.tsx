@@ -487,9 +487,19 @@ export function EpaperViewerClient({
       return;
     }
     window.speechSynthesis.cancel();
-    const text = `${hotspot.headline}. ${hotspot.subHeadline || ""} ${hotspot.bodyParagraphs.join(" ")}`;
+    const fallbackBody =
+      hotspot.bodyParagraphs.length > 0
+        ? hotspot.bodyParagraphs.join(" ")
+        : articles
+            .slice(0, 2)
+            .map((a) => `${a.headline}. ${a.summary}`)
+            .join(" ");
+    const text = `${hotspot.headline}. ${hotspot.subHeadline || ""} ${fallbackBody}`.trim();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = "hi-IN";
+    const voices = window.speechSynthesis.getVoices();
+    const hiVoice = voices.find((v) => v.lang.toLowerCase().startsWith("hi"));
+    if (hiVoice) utter.voice = hiVoice;
     utter.rate = 1;
     utter.onend = () => setIsSpeaking(false);
     utter.onerror = () => setIsSpeaking(false);
@@ -1239,7 +1249,7 @@ export function EpaperViewerClient({
                                 key={idx}
                                 type="button"
                                 onClick={() =>
-                                  setActiveHotspot(
+                                  openHotspotArticle(
                                     currentPage.hotspots[idx + 1] || {
                                       id: `sec-${idx}`,
                                       xPercent: 0,
@@ -1249,7 +1259,8 @@ export function EpaperViewerClient({
                                       headline: hl,
                                       categoryHi: currentPage.sectionHi,
                                       bodyParagraphs: [hl],
-                                    }
+                                    },
+                                    "text"
                                   )
                                 }
                                 className="w-full py-3 text-left text-xs font-bold leading-snug text-[#1F2937] transition first:pt-0 hover:text-[#016BB7]"
@@ -1440,13 +1451,13 @@ export function EpaperViewerClient({
 
         return (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-xs sm:p-5"
+            className="fixed inset-0 z-50 flex h-screen w-screen flex-col bg-white"
             role="dialog"
             aria-modal="true"
           >
-            <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-              {/* Modal Header with Text Reading Controls */}
-              <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0F2942] px-4 py-3 text-white sm:px-5">
+            <div className="flex h-full w-full flex-col overflow-hidden bg-white">
+              {/* Full-Screen Modal Header with Text Reading & Audio Controls */}
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0F2942] px-4 py-3 text-white shadow-sm sm:px-6">
                 <span className="text-xs font-extrabold text-sky-300 sm:text-sm">
                   {activeHotspot.categoryHi} • लेख व्यू
                 </span>
@@ -1553,10 +1564,10 @@ export function EpaperViewerClient({
                 </div>
               </div>
 
-              {/* Modal Body */}
-              <div className="flex-1 overflow-y-auto p-5 sm:p-7">
+              {/* Full-Screen Modal Body */}
+              <div className="flex-1 overflow-y-auto bg-[#FAF8F3]/40 p-5 sm:p-8">
                 {articleModalTab === "text" ? (
-                  <article className="space-y-4">
+                  <article className="mx-auto max-w-4xl space-y-4 rounded-2xl bg-white p-5 shadow-xs ring-1 ring-slate-200 sm:p-8">
                     <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
                       <span className="rounded-full bg-[#B83232]/10 px-2.5 py-0.5 text-[#B83232]">
                         {activeHotspot.categoryHi}
@@ -1611,19 +1622,19 @@ export function EpaperViewerClient({
                     )}
                   </article>
                 ) : (
-                  <div className="flex flex-col items-center">
-                    <div className="max-h-[60vh] w-full overflow-y-auto rounded-xl border border-slate-200 bg-[#FAF8F3] p-4 text-center">
+                  <div className="mx-auto flex max-w-5xl flex-col items-center">
+                    <div className="max-h-[76vh] w-full overflow-y-auto rounded-xl border border-slate-200 bg-[#FAF8F3] p-4 text-center shadow-xs">
                       {hotspotClippingUrl ? (
                         <img
                           src={hotspotClippingUrl}
                           alt={activeHotspot.headline}
-                          className="mx-auto max-h-[56vh] w-auto max-w-full rounded-lg object-contain shadow-xs"
+                          className="mx-auto max-h-[72vh] w-auto max-w-full rounded-lg object-contain shadow-xs"
                         />
                       ) : currentPage.imageUrl ? (
                         <img
                           src={currentPage.imageUrl}
                           alt={activeHotspot.headline}
-                          className="mx-auto max-h-[56vh] w-auto max-w-full rounded-lg object-contain shadow-xs"
+                          className="mx-auto max-h-[72vh] w-auto max-w-full rounded-lg object-contain shadow-xs"
                         />
                       ) : (
                         <div className="mx-auto max-w-xl rounded-lg border border-slate-300 bg-white p-5 text-left shadow-xs">
