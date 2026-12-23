@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Newspaper, ArrowRight, ShieldCheck, LogIn } from "lucide-react";
+import { Newspaper, ArrowRight, ShieldCheck, CheckCircle2, Calendar, BellRing } from "lucide-react";
 import { useApp } from "@/lib/context/AppProviders";
 import type { EPaperEdition, VideoBriefItem } from "@/lib/types";
 
@@ -12,11 +12,11 @@ export function VideoAndEpaperBand({
   videos?: VideoBriefItem[];
   latestEdition: EPaperEdition;
 }) {
-  const { subscriber, openAuthModal, lang } = useApp();
+  const { lang } = useApp();
   const isEn = lang === "en";
 
   return (
-    <section className="border-t border-[#C5DDF0] bg-[#F0F6FA] py-10 text-[#111827]">
+    <section className="border-t border-[#C5DDF0] bg-[#F0F6FA] py-8 text-[#111827]">
       <div className="mx-auto max-w-7xl px-3 sm:px-4">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#C5DDF0] pb-4">
           <div>
@@ -54,9 +54,45 @@ export function VideoAndEpaperBand({
               </h3>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#4B5563]">
                 {isEn
-                  ? "Clean Digital Text Reader alongside authentic Print View, daily PDF downloads, and a 1-year archive for just ₹250/year."
-                  : "प्रिंट लेआउट के साथ साफ़ डिजिटल टेक्स्ट रीडर, दैनिक PDF डाउनलोड और 1 वर्ष का आर्काइव मात्र ₹250/वर्ष में।"}
+                  ? "Clean Digital Text Reader alongside authentic Print View, daily PDF archives, and a 1-year archive for just ₹250/year."
+                  : "प्रिंट लेआउट के साथ साफ़ डिजिटल टेक्स्ट रीडर, दैनिक PDF आर्काइव और 1 वर्ष का संस्करण मात्र ₹250/वर्ष में।"}
               </p>
+
+              <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <div className="rounded-xl border border-[#E2EEF7] bg-[#F8FBFE] p-3">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#0B3558]">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                    <span>{isEn ? "10-Page Print + Text" : "10-पृष्ठ प्रिंट + टेक्स्ट"}</span>
+                  </div>
+                  <p className="mt-1 text-[11px] leading-snug text-[#4B5563]">
+                    {isEn
+                      ? "Switch between broadsheet view and clean readable Hindi/English text."
+                      : "ब्रॉडशीट व्यू के साथ साफ़ डिजिटल टेक्स्ट और ऑडियो रीडर।"}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#E2EEF7] bg-[#F8FBFE] p-3">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#0B3558]">
+                    <Calendar className="h-4 w-4 shrink-0 text-[#016BB7]" />
+                    <span>{isEn ? "30-Day Archive" : "30 दिन का आर्काइव"}</span>
+                  </div>
+                  <p className="mt-1 text-[11px] leading-snug text-[#4B5563]">
+                    {isEn
+                      ? "Browse past Mumbai editions anytime with the calendar picker."
+                      : "कैलेंडर से किसी भी पिछली तारीख का मुंबई संस्करण पढ़ें।"}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#E2EEF7] bg-[#F8FBFE] p-3">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#0B3558]">
+                    <BellRing className="h-4 w-4 shrink-0 text-[#B83232]" />
+                    <span>{isEn ? "8 AM Mandi Alerts" : "सुबह 8 बजे मंडी अलर्ट"}</span>
+                  </div>
+                  <p className="mt-1 text-[11px] leading-snug text-[#4B5563]">
+                    {isEn
+                      ? "Daily bullion, cotton, yarn and mandi updates with your pass."
+                      : "दैनिक सर्राफा, कपास, यार्न और मंडी भाव की विशेष कवरेज।"}
+                  </p>
+                </div>
+              </div>
             </div>
 
             <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -85,11 +121,11 @@ export function VideoAndEpaperBand({
                 {isEn ? "Print + Digital Text View" : "प्रिंट + डिजिटल टेक्स्ट व्यू"}
               </span>
               <h3 className="mt-2.5 text-lg font-extrabold text-white">
-                {latestEdition.displayDateHi} — {latestEdition.cityHi}
+                {latestEdition.displayDateHi} — {isEn ? "Mumbai Edition" : latestEdition.cityHi}
               </h3>
               <p className="mt-1 text-xs text-sky-200">
-                {latestEdition.cityHi} • {latestEdition.volumeLabel} • {latestEdition.totalPages}{" "}
-                {isEn ? "Pages" : "पृष्ठ"}
+                {isEn ? "Mumbai Edition" : latestEdition.cityHi} • {latestEdition.volumeLabel} •{" "}
+                {latestEdition.totalPages} {isEn ? "Pages" : "पृष्ठ"}
               </p>
 
               <div className="mt-3.5 space-y-2">
@@ -103,7 +139,11 @@ export function VideoAndEpaperBand({
                       <span className="mr-1.5 inline-block rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-extrabold">
                         P{pg.pageNumber}
                       </span>
-                      {pg.sectionHi}
+                      {isEn
+                        ? pg.pageNumber === 1
+                          ? "Front Page"
+                          : `Page ${pg.pageNumber}`
+                        : pg.sectionHi}
                     </span>
                     <span className="shrink-0 text-[11px] font-bold text-sky-200">
                       {pg.isFreePreview ? (isEn ? "Free Preview" : "मुफ्त झलक") : (isEn ? "Read →" : "पढ़ें →")}

@@ -1031,12 +1031,13 @@ export function EpaperViewerClient({
                 }`}
               >
                 <div
-                  style={{
-                    transform: `scale(${zoom})`,
-                    transformOrigin: "top center",
-                  }}
-                  className={`mx-auto rounded-xl border p-5 shadow-xl transition-transform sm:p-8 ${
-                    fitMode === "width" ? "max-w-4xl" : "max-w-3xl"
+                  style={
+                    zoom === 1
+                      ? undefined
+                      : { width: `${Math.round(zoom * 100)}%`, maxWidth: "none" }
+                  }
+                  className={`mx-auto rounded-xl border p-5 shadow-xl transition-all sm:p-8 ${
+                    zoom === 1 ? (fitMode === "width" ? "max-w-4xl" : "max-w-3xl") : ""
                   } ${broadsheetContainerClass} ${
                     readerTheme === "sepia" ? "sepia-[.25]" : ""
                   }`}

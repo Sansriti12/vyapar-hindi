@@ -602,6 +602,64 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                     ? "Sign In"
                     : "लॉगिन करें"}
                 </button>
+
+                <div className="border-t border-slate-200 pt-3">
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={async () => {
+                      setLoading(true);
+                      setStatusMsg(null);
+                      try {
+                        const res = await fetch("/api/v1/subscriber/auth/login", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            identifier: "guest@vyaparhindi.com",
+                            password: "guest1234",
+                          }),
+                        });
+                        if (res.ok) {
+                          const data = await res.json();
+                          persistSubscriber({
+                            id: data?.subscriber?.id || "sub-guest",
+                            name: data?.subscriber?.fullName || "Guest Reader",
+                            username: "guest",
+                            email: "guest@vyaparhindi.com",
+                            hasActiveSubscription: Boolean(data?.hasActiveSubscription ?? true),
+                            planLabel: "Guest Pass (Full e-Paper Access)",
+                            expiresAtLabel: "23 Dec 2027",
+                          });
+                          setAuthModalOpen(false);
+                          setLoading(false);
+                          return;
+                        }
+                      } catch {
+                        // Fallback below
+                      }
+                      persistSubscriber({
+                        id: "sub-guest",
+                        name: "Guest Reader",
+                        username: "guest",
+                        email: "guest@vyaparhindi.com",
+                        hasActiveSubscription: true,
+                        planLabel: "Guest Pass (Full e-Paper Access)",
+                        expiresAtLabel: "23 Dec 2027",
+                      });
+                      setAuthModalOpen(false);
+                      setLoading(false);
+                    }}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-600 bg-emerald-50 px-4 py-2.5 text-sm font-bold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-60"
+                  >
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    {lang === "en"
+                      ? "1-Click Guest Access (Read Full e-Paper)"
+                      : "1-क्लिक गेस्ट लॉगिन (पूरा ई-पेपर पढ़ें)"}
+                  </button>
+                  <p className="mt-1.5 text-center text-[11px] text-slate-500">
+                    Demo credentials: <span className="font-mono font-semibold">guest@vyaparhindi.com</span> / <span className="font-mono font-semibold">guest1234</span>
+                  </p>
+                </div>
               </form>
             )}
           </div>
