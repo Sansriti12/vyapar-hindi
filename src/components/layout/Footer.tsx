@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Mail, MapPin } from "lucide-react";
 import { useApp } from "@/lib/context/AppProviders";
+import { PreFooterAppStrip } from "@/components/shared/AppDownloadComponents";
 
 const SISTER_PUBLICATIONS = [
   { nameHi: "जन्मभूमि (दैनिक)", nameEn: "Janmabhoomi (Daily)", url: "https://epaper.janmabhoominewspapers.com" },
@@ -19,7 +20,9 @@ export function Footer() {
   const isEn = lang === "en";
 
   return (
-    <footer className="border-t-4 border-[#0B3558] bg-[#016BB7] text-white">
+    <>
+      <PreFooterAppStrip />
+      <footer className="border-t-4 border-[#0B3558] bg-[#016BB7] text-white">
       <div className="mx-auto max-w-7xl px-4 py-8">
         <div className="grid grid-cols-1 gap-8 border-b border-white/20 pb-6 sm:grid-cols-2 lg:grid-cols-4">
           {/* Column 1: Brand & Address */}
@@ -115,7 +118,12 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/privacy" className="hover:text-white hover:underline">
-                  {isEn ? "Privacy & Terms" : "गोपनीयता व शर्तें"}
+                  {isEn ? "Privacy Policy" : "गोपनीयता नीति"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="hover:text-white hover:underline">
+                  {isEn ? "Terms & Conditions" : "नियम व शर्तें"}
                 </Link>
               </li>
               <li>
@@ -173,13 +181,10 @@ export function Footer() {
             <Link href="/disclaimer" className="hover:text-white hover:underline">
               {isEn ? "Disclaimer" : "अस्वीकरण"}
             </Link>
-            <span className="text-white/40">•</span>
-            <Link href="/sitemap.xml" className="hover:text-white hover:underline">
-              {isEn ? "Sitemap" : "साइटमैप"}
-            </Link>
           </p>
         </div>
       </div>
     </footer>
+    </>
   );
 }

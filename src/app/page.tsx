@@ -6,6 +6,7 @@ import { TabbedCategoryExplorer } from "@/components/home/TabbedCategoryExplorer
 import { EditorialStrip } from "@/components/home/EditorialStrip";
 import { CorporateTimeline } from "@/components/home/CorporateTimeline";
 import { VideoAndEpaperBand } from "@/components/home/VideoAndEpaperBand";
+import { HomepageAppDownloadSection } from "@/components/shared/AppDownloadComponents";
 import { getSiteUrl } from "@/lib/utils";
 
 export default async function HomePage() {
@@ -57,6 +58,7 @@ export default async function HomePage() {
       />
       <EditorialStrip articles={bundle.allArticles} />
       <CorporateTimeline articles={bundle.allArticles} />
+      <HomepageAppDownloadSection />
       <VideoAndEpaperBand latestEdition={syncedEdition} />
     </>
   );

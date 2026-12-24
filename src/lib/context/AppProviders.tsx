@@ -643,11 +643,6 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                   <div className="flex-grow border-t border-slate-200" />
                 </div>
 
-                <p className="rounded-lg bg-blue-50 p-3 text-xs text-slate-700">
-                  {lang === "en"
-                    ? "This is the Reader / Subscriber Login. Sign in with your registered email or username and password."
-                    : "यह पाठक / सब्सक्राइबर लॉगिन है। संपादकीय एडमिन पैनल की बजाय पाठक ईमेल व पासवर्ड से साइन इन करें।"}
-                </p>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     {lang === "en" ? "Registered Email or Username" : "पंजीकृत ईमेल या यूज़रनेम"}

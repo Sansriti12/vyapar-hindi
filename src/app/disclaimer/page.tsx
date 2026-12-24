@@ -1,6 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
-import { InfoPageLayout } from "@/components/shared/InfoPageLayout";
+import { DisclaimerPageClient } from "@/components/shared/PolicyAndAboutPages";
 
 export const metadata: Metadata = {
   title: "अस्वीकरण (Disclaimer)",
@@ -8,11 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function DisclaimerPage() {
-  return (
-    <InfoPageLayout eyebrow="विधिक दस्तावेज" title="अस्वीकरण (Disclaimer)">
-      <p>
-        व्यापार हिंदी पर प्रकाशित शेयर बाजार, कमोडिटी और मंडी भाव की जानकारी केवल सूचनात्मक और पत्रकारिता उद्देश्यों के लिए है। किसी भी निवेश या व्यापारिक निर्णय से पहले अपने प्रमाणित वित्तीय सलाहकार से परामर्श अवश्य लें।
-      </p>
-    </InfoPageLayout>
-  );
+  return <DisclaimerPageClient />;
 }

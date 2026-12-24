@@ -13,10 +13,15 @@ import {
   Bookmark,
   ChevronDown,
   ExternalLink,
+  Smartphone,
 } from "lucide-react";
 import { NAV_CATEGORIES } from "@/lib/data/categories";
 import { MARKET_BENCHMARKS, MANDI_COMMODITY_RATES } from "@/lib/data/mockDataset";
 import { useApp } from "@/lib/context/AppProviders";
+import {
+  GOOGLE_PLAY_APP_URL,
+  MobileAppSmartBanner,
+} from "@/components/shared/AppDownloadComponents";
 
 const SISTER_SWITCHER = [
   { nameHi: "जन्मभूमि (दैनिक)", nameEn: "Janmabhoomi (Daily)", url: "https://epaper.janmabhoominewspapers.com" },
@@ -67,6 +72,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#C5DDF0] bg-white/95 shadow-xs backdrop-blur-md">
+      <MobileAppSmartBanner />
       {/* 1. Official Janmabhoomi Heritage Blue Utility & Live Market Strip */}
       <div className="bg-[#016BB7] text-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2 text-xs sm:px-4 sm:text-[13px]">
@@ -292,6 +298,16 @@ export function Header() {
           >
             <Search className="h-4 w-4" />
           </button>
+
+          <a
+            href={GOOGLE_PLAY_APP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden items-center gap-1.5 rounded-lg border border-[#016BB7]/25 bg-[#EBF4FB] px-3 py-2 text-xs font-extrabold text-[#016BB7] transition hover:bg-[#016BB7] hover:text-white sm:inline-flex"
+          >
+            <Smartphone className="h-3.5 w-3.5" />
+            <span>{isEn ? "Download App" : "ऐप डाउनलोड"}</span>
+          </a>
 
           <Link
             href="/epaper"
