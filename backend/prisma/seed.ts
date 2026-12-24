@@ -149,35 +149,140 @@ async function main() {
     });
   }
 
-  // Starter Vyapar Gujarati Article (verifies multi-tenant separation)
-  const guSlug = "vyapar-gujarati-cotton-export-outlook-2026";
-  const existingGu = await prisma.articleTranslation.findUnique({
-    where: { slug_language: { slug: guSlug, language: "gu" } },
-  });
-  if (!existingGu) {
-    await prisma.article.create({
-      data: {
-        publicationId: "pub-vyapar-gu",
-        categoryId: "cat-textile",
-        status: "PUBLISHED",
-        isLeadStory: true,
-        featuredImageUrl: "/images/articles/textile-loom.svg",
-        authorName: "વ્યાપાર બ્યુરો, મુંબઈ",
-        tags: ["કપાસ", "ટેક્સટાઇલ"],
-        translations: {
-          create: {
-            language: "gu",
-            slug: guSlug,
-            headline: "ભારતીય કપાસ અને યાર્ન નિકાસમાં આગામી ક્વાર્ટરમાં મજબૂત સુધારાની અપેક્ષા",
-            summary: "સૌરાષ્ટ્ર અને ગુજરાતની સ્પિનિંગ મિલો માટે નવા નિકાસ ઓર્ડરમાં વધારો.",
-            paragraphs: [
-              "મુંબઈ/રાજકોટ. આંતરરાષ્ટ્રીય બજારમાં સ્થિરતા આવતા ગુજરાતની કપાસ અને યાર્ન મિલોમાં નવી ખરીદી નીકળી છે.",
-            ],
-            readTimeMinutes: 3,
+  // Starter Vyapar Gujarati Articles (authentic bi-weekly market coverage)
+  const guStarterArticles = [
+    {
+      slug: "vyapar-gujarati-cotton-export-outlook-2026",
+      categoryId: "cat-textile",
+      isLeadStory: true,
+      isBreaking: true,
+      imageUrl: "/images/articles/textile-loom.svg",
+      authorName: "વ્યાપાર બ્યુરો, મુંબઈ",
+      tags: ["કપાસ", "ટેક્સટાઇલ"],
+      headline: "અમેરિકા, યુરોપ સાથે વેપાર કરારથી ગુજરાતના કાપડઉદ્યોગને સુવર્ણ સંધિ",
+      summary: "સૌરાષ્ટ્ર અને સુરતની સ્પિનિંગ તથા ટેક્સટાઇલ મિલો માટે નવા નિકાસ ઓર્ડરમાં મજબૂત વધારાની અપેક્ષા.",
+      paragraphs: [
+        "મુંબઈ/સુરત. આંતરરાષ્ટ્રીય બજારમાં સ્થિરતા આવતા ગુજરાતની કપાસ, યાર્ન અને સિન્થેટિક કાપડ મિલોમાં નવી ખરીદી નીકળી છે.",
+        "યુરોપ અને અમેરિકા સાથે ટેક્સટાઇલ વેપાર કરારના સકારાત્મક સંકેતોથી સુરત, અમદાવાદ અને રાજકોટના નિકાસકારોમાં ઉત્સાહ જોવા મળી રહ્યો છે.",
+      ],
+    },
+    {
+      slug: "vg-sebi-sme-ipo-framework-2026",
+      categoryId: "cat-corporate",
+      isBreaking: true,
+      imageUrl: "/images/articles/corporate-tower.svg",
+      authorName: "વ્યાપાર માર્કેટ ડેસ્ક",
+      tags: ["SEBI", "SME IPO"],
+      headline: "સેબીએ એસએમઈ આઇપીઓના માળખાને સરળ બનાવ્યું, રોકાણકારોનો વિશ્વાસ વધશે",
+      summary: "નવા નિયમો હેઠળ પારદર્શિતા વધશે અને ગુજરાતની મધ્યમ કદની કંપનીઓને મૂડી એકત્ર કરવામાં સરળતા રહેશે.",
+      paragraphs: [
+        "મુંબઈ. બજાર નિયમનકાર સેબીએ એસએમઈ આઇપીઓ અને લિસ્ટિંગ પ્રક્રિયાને વધુ પારદર્શક બનાવવા માટે નવા માર્ગદર્શક નિયમો જાહેર કર્યા છે.",
+      ],
+    },
+    {
+      slug: "vg-unjha-jeera-mandi-arrivals-2026",
+      categoryId: "cat-commodity",
+      isSubLead: true,
+      imageUrl: "/images/articles/spices-mandi.svg",
+      authorName: "વ્યાપાર મંડી બ્યુરો",
+      tags: ["ઊંઝા", "જીરું"],
+      headline: "ઊંઝામાં નવા જીરુંની પરચૂરણ આવકનો આરંભ, નિકાસ માગ પર વેપારીઓની નજર",
+      summary: "ઊંઝા અને રાજકોટ મંડીમાં નવા પાકની આવક સાથે હાજર ભાવમાં સ્થિરતા.",
+      paragraphs: [
+        "ઊંઝા. એશિયાની સૌથી મોટી મસાલા મંડી ઊંઝામાં નવા જીરુંની પરચૂરણ આવક શરૂ થતાં સ્થાનિક અને નિકાસ વેપારીઓમાં સક્રિયતા વધી છે.",
+      ],
+    },
+    {
+      slug: "vg-gst-faceless-assessment-relief-2026",
+      categoryId: "cat-budget",
+      imageUrl: "/images/articles/budget-policy.svg",
+      authorName: "ટેક્સ અને નીતિ ડેસ્ક",
+      tags: ["GST", "ઇન્કમ ટેક્સ"],
+      headline: "ફેસલેસ એસેસમેન્ટમાં કરદાતાઓની સમસ્યા ઉકેલવા નાણાપ્રધાનની ખાતરી",
+      summary: "વેપારીઓ અને એમએસએમઈ એકમોને જીએસટી અને આવકવેરા રિટર્ન પ્રક્રિયામાં ઝડપી નિકાલ મળશે.",
+      paragraphs: [
+        "નવી દિલ્હી. નાણા મંત્રાલયે ફેસલેસ એસેસમેન્ટ અને જીએસટી અપીલ પ્રક્રિયાને સરળ બનાવવા માટે વિશેષ ટાસ્ક ફોર્સની રચના કરી છે.",
+      ],
+    },
+    {
+      slug: "vg-gold-silver-copper-demand-2026",
+      categoryId: "cat-commodity",
+      imageUrl: "/images/articles/gold-bullion.svg",
+      authorName: "ઝવેરી બજાર ડેસ્ક",
+      tags: ["સોનું", "ચાંદી", "તાંબુ"],
+      headline: "સોના-ચાંદી મોંઘાં થતાં ઔદ્યોગિક ક્ષેત્રે તાંબામાં માગ અને પૂછપરછ વધી",
+      summary: "મુંબઈ ઝવેરી બજારમાં સોનું ₹78,450 પ્રતિ 10 ગ્રામની આસપાસ મજબૂત.",
+      paragraphs: [
+        "મુંબઈ. વૈશ્વિક બુલિયન બજારમાં તેજી વચ્ચે કિંમતી ધાતુઓની સાથે સાથે ઔદ્યોગિક તાંબાની માગમાં પણ નોંધપાત્ર ઉછાળો આવ્યો છે.",
+      ],
+    },
+    {
+      slug: "vg-gujarat-msme-industry-growth-2026",
+      categoryId: "cat-udyog",
+      imageUrl: "/images/articles/industry-port.svg",
+      authorName: "ઉદ્યોગ બ્યુરો, અમદાવાદ",
+      tags: ["MSME", "ઉદ્યોગ"],
+      headline: "ગુજરાતના સિરામિક, ફાર્મા અને એન્જિનિયરિંગ ક્લસ્ટરોમાં નવા રોકાણનો વેગ",
+      summary: "મોરબી, વાપી અને અંકલેશ્વર ઔદ્યોગિક વસાહતોમાં નિકાસ આધારિત વિસ્તરણ.",
+      paragraphs: [
+        "અમદાવાદ. રાજ્યના મુખ્ય ઔદ્યોગિક ક્લસ્ટરોમાં ગ્રીન એનર્જી અને ઓટોમેશન અપનાવતા ઉત્પાદન ખર્ચમાં ઘટાડો અને નિકાસ સ્પર્ધાત્મકતામાં વધારો થયો છે.",
+      ],
+    },
+    {
+      slug: "vg-editorial-rbi-upi-digital-rules-2026",
+      categoryId: "cat-editorial",
+      imageUrl: "/images/articles/editorial-desk.svg",
+      authorName: "તંત્રી વિભાગ",
+      tags: ["તંત્રીલેખ", "UPI", "બેંકિંગ"],
+      headline: "ડિજિટલ પેમેન્ટ, યુપીઆઈ ઍલર્ટ અને એમએસએમઈ ધિરાણના બદલાતા નિયમો",
+      summary: "નવા વર્ષથી બેંકિંગ અને ડિજિટલ ફ્રૉડ નિયંત્રણ માટેના કડક પગલાં વેપારીઓ માટે સુરક્ષા કવચ બનશે.",
+      paragraphs: [
+        "સંપાદકીય. ભારતીય વેપાર જગતમાં ડિજિટલ વ્યવહારો વધવાની સાથે સાયબર સુરક્ષા અને પારદર્શક ધિરાણ વ્યવસ્થા સમયની મુખ્ય માંગ છે.",
+      ],
+    },
+    {
+      slug: "vg-nylon-yarn-anti-dumping-surat-2026",
+      categoryId: "cat-vyapar-textile",
+      imageUrl: "/images/articles/textile-loom.svg",
+      authorName: "સુરત ટેક્સટાઇલ બ્યુરો",
+      tags: ["સુરત", "યાર્ન"],
+      headline: "નાયલોન અને પોલિએસ્ટર યાર્ન પર એન્ટિ-ડમ્પિંગ ડ્યૂટી મુદ્દે સુરત કાપડ બજારમાં ચર્ચા",
+      summary: "વિવર્સ અને સ્પિનર્સ વચ્ચે કાચા માલના ભાવ સંતુલન માટે નીતિ સ્પષ્ટતાની માગ.",
+      paragraphs: [
+        "સુરત. કાપડ ઉદ્યોગના વિવિધ સંગઠનોએ આયાતી યાર્ન પરની ડ્યૂટી અને સ્થાનિક ઉત્પાદન ખર્ચ અંગે વાણિજ્ય મંત્રાલય સમક્ષ રજૂઆત કરી છે.",
+      ],
+    },
+  ];
+
+  for (const guArt of guStarterArticles) {
+    const existingGu = await prisma.articleTranslation.findUnique({
+      where: { slug_language: { slug: guArt.slug, language: "gu" } },
+    });
+    if (!existingGu) {
+      await prisma.article.create({
+        data: {
+          publicationId: "pub-vyapar-gu",
+          categoryId: guArt.categoryId,
+          status: "PUBLISHED",
+          isBreaking: Boolean(guArt.isBreaking),
+          isLeadStory: Boolean(guArt.isLeadStory),
+          isSubLead: Boolean(guArt.isSubLead),
+          featuredImageUrl: guArt.imageUrl,
+          authorName: guArt.authorName,
+          tags: guArt.tags,
+          translations: {
+            create: {
+              language: "gu",
+              slug: guArt.slug,
+              headline: guArt.headline,
+              summary: guArt.summary,
+              paragraphs: guArt.paragraphs,
+              readTimeMinutes: 3,
+            },
           },
         },
-      },
-    });
+      });
+    }
   }
 
   // 4. Mandi Rates
@@ -284,17 +389,17 @@ async function main() {
   });
 
   await prisma.subscriptionPlan.upsert({
-    where: { id: "plan-vg-annual-500" },
-    update: { priceInr: 500.0, isActive: true },
+    where: { id: "plan-vg-annual-100" },
+    update: { priceInr: 100.0, isActive: true },
     create: {
-      id: "plan-vg-annual-500",
+      id: "plan-vg-annual-100",
       publicationId: "pub-vyapar-gu",
       code: "VG_EPAPER_ANNUAL",
       nameHi: "व्यापार गुजराती डिजिटल ई-पेपर (1 वर्ष)",
-      nameGu: "વ્યાપાર ગુજરાતી ડિજિટલ ઈ-પેપર (વાર્ષિક)",
-      priceInr: 500.0,
+      nameGu: "વ્યાપાર ગુજરાતી ડિજિટલ ઈ-પેપર (૧ વર્ષ)",
+      priceInr: 100.0,
       durationDays: 365,
-      features: ["દ્વિ-સાપ્તાહિક તમામ પૃષ્ઠો", "ડિજિટલ ટેક્સ્ટ વ્યૂ", "PDF આર્કાઇવ"],
+      features: ["દ્વિ-સાપ્તાહિક તમામ પૃષ્ઠો", "ડિજિટલ ટેક્સ્ટ વ્યૂ", "૧ વર્ષનું આર્કાઇવ"],
     },
   });
 

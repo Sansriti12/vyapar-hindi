@@ -171,7 +171,7 @@ export function AdminDashboardClient() {
           fetch("/api/v1/admin/stats", { headers }),
           fetch(`/api/v1/admin/articles?publication=${pubId}`, { headers }),
           fetch(`/api/v1/admin/epaper/editions?publication=${pubId}`, { headers }),
-          fetch(`/api/v1/mandi-rates?publication=pub-vyapar-hi`),
+          fetch(`/api/v1/mandi-rates?publication=${pubId}`),
           fetch("/api/v1/admin/subscribers", { headers }),
         ]);
 

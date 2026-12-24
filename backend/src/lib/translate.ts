@@ -22,9 +22,12 @@ function splitIntoChunks(text: string, maxLen = 450): string[] {
   return chunks;
 }
 
-async function translateChunkGoogleDict(chunk: string): Promise<string | null> {
+async function translateChunkGoogleDict(
+  chunk: string,
+  sourceLang: "hi" | "gu" = "hi"
+): Promise<string | null> {
   try {
-    const url = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=hi&tl=en&q=${encodeURIComponent(
+    const url = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=${sourceLang}&tl=en&q=${encodeURIComponent(
       chunk
     )}`;
     const controller = new AbortController();
@@ -48,11 +51,14 @@ async function translateChunkGoogleDict(chunk: string): Promise<string | null> {
   }
 }
 
-async function translateChunkMyMemory(chunk: string): Promise<string | null> {
+async function translateChunkMyMemory(
+  chunk: string,
+  sourceLang: "hi" | "gu" = "hi"
+): Promise<string | null> {
   try {
     const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
       chunk
-    )}&langpair=hi|en`;
+    )}&langpair=${sourceLang}|en`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5000);
     const res = await fetch(url, { signal: controller.signal });
@@ -70,16 +76,19 @@ async function translateChunkMyMemory(chunk: string): Promise<string | null> {
   }
 }
 
-export async function translateHiToEn(text: string): Promise<string> {
+export async function translateToEn(
+  text: string,
+  sourceLang: "hi" | "gu" = "hi"
+): Promise<string> {
   const clean = text.trim();
   if (!clean) return "";
 
   const chunks = splitIntoChunks(clean, 450);
   const translatedChunks = await Promise.all(
     chunks.map(async (c) => {
-      const gg = await translateChunkGoogleDict(c);
+      const gg = await translateChunkGoogleDict(c, sourceLang);
       if (gg) return gg;
-      const mm = await translateChunkMyMemory(c);
+      const mm = await translateChunkMyMemory(c, sourceLang);
       return mm || c;
     })
   );
@@ -87,15 +96,21 @@ export async function translateHiToEn(text: string): Promise<string> {
   return translatedChunks.join(" ").trim() || clean;
 }
 
+export async function translateHiToEn(text: string): Promise<string> {
+  return translateToEn(text, "hi");
+}
+
 export async function translateArticleToEn(input: {
   headline: string;
   summary: string;
   paragraphs: string[];
+  sourceLang?: "hi" | "gu";
 }): Promise<{ headline: string; summary: string; paragraphs: string[] }> {
+  const src = input.sourceLang || "hi";
   const [headlineEn, summaryEn, ...paragraphsEn] = await Promise.all([
-    translateHiToEn(input.headline),
-    translateHiToEn(input.summary),
-    ...input.paragraphs.map((p) => translateHiToEn(p)),
+    translateToEn(input.headline, src),
+    translateToEn(input.summary, src),
+    ...input.paragraphs.map((p) => translateToEn(p, src)),
   ]);
 
   return {

@@ -183,11 +183,12 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
       },
     ];
 
-    if (d.language === "hi") {
+    if (d.language === "hi" || d.language === "gu") {
       const en = await translateArticleToEn({
         headline: d.headline,
         summary: autoSummary,
         paragraphs: d.paragraphs,
+        sourceLang: d.language,
       });
       translationsToCreate.push({
         language: "en",
@@ -206,7 +207,9 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
         isBreaking: d.isBreaking,
         isLeadStory: d.isLeadStory,
         featuredImageUrl: d.featuredImageUrl || "/images/articles/trade-shipping.jpg",
-        authorName: d.authorName || "व्यापार समाचार ब्यूरो",
+        authorName:
+          d.authorName ||
+          (d.publicationId === "pub-vyapar-gu" ? "વ્યાપાર સમાચાર બ્યુરો" : "व्यापार समाचार ब्यूरो"),
         tags: d.tags,
         translations: {
           create: translationsToCreate,
@@ -296,11 +299,12 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
         },
       });
 
-      if (targetTrans.language === "hi") {
+      if (targetTrans.language === "hi" || targetTrans.language === "gu") {
         const en = await translateArticleToEn({
           headline: nextHeadline,
           summary: nextSummary,
           paragraphs: nextParagraphs,
+          sourceLang: targetTrans.language,
         });
         await prisma.articleTranslation.upsert({
           where: {
