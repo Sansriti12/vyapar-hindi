@@ -216,38 +216,8 @@ export function HomepageAppDownloadSection() {
             </div>
           </div>
 
-          {/* Right QR & Phone Preview Card */}
-          <div className="flex flex-col items-center justify-center gap-4 sm:flex-row lg:col-span-5 lg:justify-end">
-            <div className="w-48 rounded-2xl border border-white/20 bg-white/10 p-3 backdrop-blur-xs">
-              <div className="rounded-xl bg-white p-3 text-slate-900 shadow-inner">
-                <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-2">
-                  <img
-                    src="/assets/logos/vyapar-hindi-logo.svg"
-                    alt="Vyapar Hindi App"
-                    className="h-5 w-auto object-contain"
-                  />
-                  <span className="rounded bg-[#E3F0FA] px-1.5 py-0.5 text-[9px] font-extrabold text-[#016BB7]">
-                    LIVE
-                  </span>
-                </div>
-                <div className="space-y-2">
-                  <div className="h-2.5 w-4/5 rounded bg-[#0B3558]/80" />
-                  <div className="h-2 w-full rounded bg-slate-200" />
-                  <div className="h-2 w-5/6 rounded bg-slate-200" />
-                  <div className="mt-2 grid grid-cols-2 gap-1.5 pt-1">
-                    <div className="rounded-lg bg-emerald-50 p-1.5 text-center">
-                      <div className="text-[9px] font-bold text-slate-500">GOLD</div>
-                      <div className="text-[11px] font-extrabold text-emerald-700">₹78,450</div>
-                    </div>
-                    <div className="rounded-lg bg-sky-50 p-1.5 text-center">
-                      <div className="text-[9px] font-bold text-slate-500">COTTON</div>
-                      <div className="text-[11px] font-extrabold text-[#016BB7]">₹56,800</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
+          {/* Right QR Code Card */}
+          <div className="flex flex-col items-center justify-center lg:col-span-5 lg:items-end">
             <div className="flex flex-col items-center rounded-2xl bg-white p-4 text-center text-slate-900 shadow-xl">
               <img
                 src={qrUrl}

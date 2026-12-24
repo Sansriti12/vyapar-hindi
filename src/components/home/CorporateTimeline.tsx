@@ -1,44 +1,59 @@
-import React from "react";
+"use client";
+
+import React, { useMemo } from "react";
 import Link from "next/link";
 import { Building2, ArrowRight } from "lucide-react";
+import { useApp } from "@/lib/context/AppProviders";
+import { useLocalizedArticles } from "@/lib/useTranslatedArticles";
 import type { ArticleItem } from "@/lib/types";
 
-export function CorporateTimeline({ articles }: { articles: ArticleItem[] }) {
-  const corporateStories = [...articles]
-    .filter((a) => a.categorySlug === "corporate" || a.categorySlug === "company-news")
-    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-    .slice(0, 5);
+export function CorporateTimeline({ articles: rawArticles }: { articles: ArticleItem[] }) {
+  const { lang } = useApp();
+  const isEn = lang === "en";
+
+  const rawCorporate = useMemo(
+    () =>
+      [...rawArticles]
+        .filter((a) => a.categorySlug === "corporate" || a.categorySlug === "company-news")
+        .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+        .slice(0, 5),
+    [rawArticles]
+  );
+
+  const corporateStories = useLocalizedArticles(rawCorporate);
 
   if (corporateStories.length === 0) return null;
 
   return (
-    <section className="border-t border-[#C5DDF0] bg-white py-12">
+    <section className="border-t border-[#C5DDF0] bg-white py-8 sm:py-12">
       <div className="mx-auto max-w-7xl px-3 sm:px-4">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left Summary Column */}
           <div className="lg:col-span-4">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-[#016BB7] uppercase">
               <Building2 className="h-4 w-4" />
-              कॉर्पोरेट एवं कंपनी समाचार
+              {isEn ? "Corporate & Company News" : "कॉर्पोरेट एवं कंपनी समाचार"}
             </span>
             <h2 className="mt-1 text-2xl font-extrabold text-[#111827] sm:text-[26px]">
-              बाजार व कंपनियों की लाइव टाइमलाइन
+              {isEn ? "Live Market & Corporate Timeline" : "बाजार व कंपनियों की लाइव टाइमलाइन"}
             </h2>
             <p className="mt-2.5 text-[15px] leading-relaxed text-[#4B5563]">
-              एनसीडी, आईपीओ, बड़े औद्योगिक सौदे, तिमाही नतीजे और नियामकीय अपडेट — एक साफ क्रोनोलॉजिकल फ़ीड में।
+              {isEn
+                ? "NCDs, IPOs, major industrial deals, quarterly results and regulatory updates — in one clean chronological feed."
+                : "एनसीडी, आईपीओ, बड़े औद्योगिक सौदे, तिमाही नतीजे और नियामकीय अपडेट — एक साफ क्रोनोलॉजिकल फ़ीड में।"}
             </p>
             <div className="mt-5 flex flex-wrap gap-2.5">
               <Link
                 href="/category/corporate"
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[#016BB7] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#015a99]"
               >
-                कॉर्पोरेट खबरें <ArrowRight className="h-4 w-4" />
+                {isEn ? "Corporate News" : "कॉर्पोरेट खबरें"} <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/category/company-news"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[#C5DDF0] bg-[#F0F6FA] px-4 py-2.5 text-sm font-bold text-[#0B3558] hover:bg-[#E3F0FA]"
               >
-                कंपनी समाचार <ArrowRight className="h-4 w-4" />
+                {isEn ? "Company News" : "कंपनी समाचार"} <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           </div>
