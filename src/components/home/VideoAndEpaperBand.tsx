@@ -124,7 +124,7 @@ export function VideoAndEpaperBand({
                 {latestEdition.displayDateHi} — {isEn ? "Mumbai Edition" : latestEdition.cityHi}
               </h3>
               <p className="mt-1 text-xs text-sky-200">
-                {isEn ? "Mumbai Edition" : latestEdition.cityHi} • {latestEdition.volumeLabel} •{" "}
+                {isEn ? "Mumbai Edition" : latestEdition.cityHi} •{" "}
                 {latestEdition.totalPages} {isEn ? "Pages" : "पृष्ठ"}
               </p>
 

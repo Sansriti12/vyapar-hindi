@@ -746,25 +746,14 @@ export function AdminDashboardClient() {
                 className="w-full rounded-lg border border-[#C5DDF0] px-3 py-2 text-sm"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="mb-1 block text-xs font-bold">Edition City</label>
-                <input
-                  type="text"
-                  value={epCity}
-                  onChange={(e) => setEpCity(e.target.value)}
-                  className="w-full rounded-lg border border-[#C5DDF0] px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold">Volume &amp; Issue</label>
-                <input
-                  type="text"
-                  value={epVolume}
-                  onChange={(e) => setEpVolume(e.target.value)}
-                  className="w-full rounded-lg border border-[#C5DDF0] px-3 py-2 text-sm"
-                />
-              </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold">Edition City</label>
+              <input
+                type="text"
+                value={epCity}
+                onChange={(e) => setEpCity(e.target.value)}
+                className="w-full rounded-lg border border-[#C5DDF0] px-3 py-2 text-sm"
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs font-bold">Choose PDF File</label>

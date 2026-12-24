@@ -42,7 +42,7 @@ export function useLocalizedArticles(
   includeParagraphs = false
 ): ArticleItem[] {
   const { lang } = useApp();
-  const [, setVersion] = useState(0);
+  const [version, setVersion] = useState(0);
 
   const missingTexts = useMemo(() => {
     if (lang !== "en") return [];
@@ -117,7 +117,7 @@ export function useLocalizedArticles(
         paragraphs,
       };
     });
-  }, [articles, includeParagraphs, lang]);
+  }, [articles, includeParagraphs, lang, version]);
 }
 
 export function useLocalizedArticle(article: ArticleItem): ArticleItem {

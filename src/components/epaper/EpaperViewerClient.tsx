@@ -21,7 +21,7 @@ import {
   PanelLeftOpen,
   Scissors,
   Search,
-  Sparkles,
+  ShieldCheck,
   Square,
   Sun,
   Trash2,
@@ -649,7 +649,7 @@ export function EpaperViewerClient({
               className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-[#016BB7] focus:outline-none"
             />
             <span className="hidden text-xs font-medium text-slate-500 xl:inline">
-              {edition.volumeLabel} • {edition.totalPages} {isEn ? "Pages" : "पृष्ठ"}
+              {edition.totalPages} {isEn ? "Pages" : "पृष्ठ"}
             </span>
           </div>
 
@@ -865,9 +865,9 @@ export function EpaperViewerClient({
             </button>
 
             {hasAccess ? (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-3 py-1.5 text-xs font-bold text-emerald-800">
-                <Sparkles className="h-3.5 w-3.5" />
-                {isEn ? "Annual Pass Active" : "वार्षिक सदस्यता सक्रिय"}
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-bold text-[#0B3558]">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#016BB7]" />
+                {isEn ? "Digital Pass" : "ई-पेपर पास"}
               </span>
             ) : (
               <Link
@@ -945,7 +945,23 @@ export function EpaperViewerClient({
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
-                <div className="flex gap-2.5 overflow-x-auto pb-2 lg:max-h-[72vh] lg:flex-col lg:overflow-y-auto lg:pb-0">
+                <div className="mb-2 flex flex-wrap gap-1 px-1">
+                  {edition.pages.map((pg) => (
+                    <button
+                      key={`pill-${pg.id}`}
+                      type="button"
+                      onClick={() => setActivePageNum(pg.pageNumber)}
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold transition ${
+                        pg.pageNumber === currentPage.pageNumber
+                          ? "bg-[#016BB7] text-white"
+                          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                      }`}
+                    >
+                      P{pg.pageNumber}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex gap-2 overflow-x-auto pb-2 lg:max-h-[82vh] lg:flex-col lg:overflow-y-auto lg:pb-0">
                   {edition.pages.map((pg) => {
                     const selected = pg.pageNumber === currentPage.pageNumber;
                     const locked = !pg.isFreePreview && !hasAccess;
@@ -954,7 +970,7 @@ export function EpaperViewerClient({
                         key={pg.id}
                         type="button"
                         onClick={() => setActivePageNum(pg.pageNumber)}
-                        className={`flex shrink-0 items-center gap-3 rounded-xl border p-2 text-left transition lg:w-full ${
+                        className={`flex shrink-0 items-center gap-2.5 rounded-xl border p-1.5 text-left transition lg:w-full ${
                           selected
                             ? "border-[#0F2942] bg-sky-50/70 ring-1 ring-[#0F2942]"
                             : "border-slate-200 bg-white hover:bg-slate-50"
@@ -962,7 +978,7 @@ export function EpaperViewerClient({
                       >
                         <div
                           style={{ borderTopColor: pg.accentColor }}
-                          className="relative flex h-16 w-12 shrink-0 flex-col items-center justify-center overflow-hidden rounded border border-slate-300 border-t-4 bg-white text-[10px] font-extrabold text-slate-800"
+                          className="relative flex h-12 w-9 shrink-0 flex-col items-center justify-center overflow-hidden rounded border border-slate-300 border-t-4 bg-white text-[10px] font-extrabold text-slate-800"
                         >
                           {pg.imageUrl ? (
                             <img
@@ -1166,12 +1182,13 @@ export function EpaperViewerClient({
                   {/* Broadsheet Masthead */}
                   <div className="border-b-4 border-[#B83232] pb-3">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#4B5563]">
-                      <span>{edition.volumeLabel}</span>
                       <span>
-                        {edition.cityHi} • {edition.displayDateHi}
+                        {isEn ? "Mumbai Edition" : edition.cityHi} • {edition.displayDateHi}
                       </span>
                       <span>
-                        पृष्ठ {currentPage.pageNumber}/{edition.totalPages} ({currentPage.sectionHi})
+                        {isEn
+                          ? `Page ${currentPage.pageNumber}/${edition.totalPages}`
+                          : `पृष्ठ ${currentPage.pageNumber}/${edition.totalPages} (${currentPage.sectionHi})`}
                       </span>
                     </div>
                     <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3">
@@ -1289,6 +1306,7 @@ export function EpaperViewerClient({
                               src={currentPage.imageUrl}
                               alt={`${edition.displayDateHi} पृष्ठ ${currentPage.pageNumber}`}
                               draggable={false}
+                              style={{ imageRendering: "-webkit-optimize-contrast" }}
                               className="h-auto w-full object-contain"
                             />
                             {dragRect && dragRect.w > 1 && dragRect.h > 1 && (

@@ -26,6 +26,32 @@ function splitIntoChunks(text: string, maxLen = 450): string[] {
   return chunks;
 }
 
+async function translateChunkGoogleDict(chunk: string): Promise<string | null> {
+  try {
+    const url = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=hi&tl=en&q=${encodeURIComponent(
+      chunk
+    )}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(url, {
+      headers: { "User-Agent": "Mozilla/5.0" },
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const data = (await res.json()) as unknown;
+    if (Array.isArray(data) && typeof data[0] === "string") {
+      return data[0].trim() || null;
+    }
+    if (Array.isArray(data) && Array.isArray(data[0]) && typeof data[0][0] === "string") {
+      return data[0][0].trim() || null;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 async function translateChunkMyMemory(chunk: string): Promise<string | null> {
   try {
     const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
@@ -56,10 +82,15 @@ async function translateSingleHiToEn(text: string): Promise<string> {
 
   const chunks = splitIntoChunks(clean, 450);
   const translatedChunks = await Promise.all(
-    chunks.map(async (c) => (await translateChunkMyMemory(c)) || c)
+    chunks.map(async (c) => {
+      const g = await translateChunkGoogleDict(c);
+      if (g) return g;
+      const m = await translateChunkMyMemory(c);
+      return m || c;
+    })
   );
   const result = translatedChunks.join(" ").trim() || clean;
-  if (result !== clean) {
+  if (result !== clean && !/[\u0900-\u097F]/.test(result)) {
     cache.set(clean, result);
   }
   return result;

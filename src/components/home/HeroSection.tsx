@@ -274,7 +274,8 @@ export function HeroSection({
                 {latestEdition.pages[0]?.leadHeadline}
               </p>
               <p className="mt-1.5 text-xs text-[#4B5563]">
-                {latestEdition.volumeLabel} • {latestEdition.totalPages} पृष्ठ
+                {isEn ? "Mumbai Edition" : latestEdition.cityHi} • {latestEdition.totalPages}{" "}
+                {isEn ? "Pages" : "पृष्ठ"}
               </p>
             </Link>
 
@@ -294,28 +295,78 @@ export function HeroSection({
                 {isEn ? "Major Mandi & Bullion Rates" : "प्रमुख मंडी व सर्राफा भाव"}
               </h2>
               <select
-                aria-label="मंडी शहर चुनें"
+                aria-label={isEn ? "Select mandi city" : "मंडी शहर चुनें"}
                 value={selectedCity}
                 onChange={(e) => setSelectedCity(e.target.value)}
                 className="rounded-lg border border-[#C5DDF0] bg-[#F0F6FA] px-2 py-1 text-xs font-bold text-[#0B3558] focus:border-[#016BB7] focus:outline-none"
               >
                 {CITY_OPTIONS.map((city) => (
                   <option key={city.id} value={city.id}>
-                    {city.label}
+                    {isEn ? (city.id === "all" ? "All Mandis" : city.id) : city.label}
                   </option>
                 ))}
               </select>
             </div>
             <div className="mt-3 divide-y divide-slate-100">
-              {displayedRates.map((item, idx) => (
+              {displayedRates.map((item, idx) => {
+                const translateMandiText = (txt: string) => {
+                  if (!isEn) return txt;
+                  const map: Record<string, string> = {
+                    "सोना (24K)": "Gold (24K)",
+                    "सोना (999)": "Gold (999)",
+                    "चांदी (999)": "Silver (999)",
+                    "कपास (शंकर-6)": "Cotton (Shankar-6)",
+                    "रुई (शंकर-6)": "Cotton (Shankar-6)",
+                    "कपास (S-6)": "Cotton (S-6)",
+                    "कपास यार्न (40s)": "Cotton Yarn (40s)",
+                    "पॉलिएस्टर यार्न": "Polyester Yarn",
+                    "सरसों (42%)": "Mustard (42%)",
+                    "सरसों": "Mustard",
+                    "सोयाबीन तेल": "Soybean Oil",
+                    "सोयाबीन": "Soybean",
+                    "जीरा": "Cumin (Jeera)",
+                    "मूंगफली तेल": "Groundnut Oil",
+                    "चना (देसी)": "Chana (Desi)",
+                    "ग्वार सीड": "Guar Seed",
+                    "गेहूं (मिल)": "Wheat (Mill)",
+                    "मुंबई सर्राफा": "Mumbai Bullion",
+                    "झवेरी बाजार, मुंबई": "Zaveri Bazaar, Mumbai",
+                    "मुंबई कॉटन एक्स.": "Mumbai Cotton Ex.",
+                    "वाशी मंडी, मुंबई": "Vashi Mandi, Mumbai",
+                    "राजकोट मंडी": "Rajkot Mandi",
+                    "जयपुर मंडी": "Jaipur Mandi",
+                    "सूरत टेक्सटाइल हब": "Surat Textile Hub",
+                    "सूरत सर्राफा": "Surat Bullion",
+                    "सूरत मिल गेट": "Surat Mill Gate",
+                    "माणेक चौक, अहमदाबाद": "Manek Chowk, Ahmedabad",
+                    "कड़ी / अहमदाबाद": "Kadi / Ahmedabad",
+                    "ऊंझा / अहमदाबाद": "Unjha / Ahmedabad",
+                    "अहमदाबाद मंडी": "Ahmedabad Mandi",
+                    "इंदौर मंडी": "Indore Mandi",
+                    "10 ग्राम": "10 Grams",
+                    "1 किलो": "1 Kg",
+                    "1 किग्रा": "1 Kg",
+                    "कैंडी": "Candy",
+                    "1 कैंडी": "1 Candy",
+                    "क्विंटल": "Quintal",
+                    "किग्रा": "Kg",
+                    "10 किग्रा": "10 Kg",
+                    "20 किग्रा": "20 Kg",
+                    "15 किग्रा": "15 Kg",
+                  };
+                  return map[txt] || txt;
+                };
+                return (
                 <div
                   key={item.id}
                   className="flex items-center justify-between gap-2 py-2.5 text-sm first:pt-0 last:pb-0"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-bold text-[#1F2937]">{item.commodityHi}</p>
+                    <p className="truncate font-bold text-[#1F2937]">
+                      {translateMandiText(item.commodityHi)}
+                    </p>
                     <p className="truncate text-xs text-[#4B5563]">
-                      {item.marketCenter} • {item.unit}
+                      {translateMandiText(item.marketCenter)} • {translateMandiText(item.unit)}
                     </p>
                   </div>
                   <Sparkline isUp={item.isUp} seed={idx} />
@@ -335,7 +386,8 @@ export function HeroSection({
                     </p>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
             <Link
               href="/mandi-bhav"
@@ -349,12 +401,14 @@ export function HeroSection({
           <div className="rounded-2xl border border-[#C5DDF0] bg-[#F0F6FA] p-4">
             <div className="flex items-center gap-2 text-sm font-extrabold text-[#0B3558]">
               <BellRing className="h-4 w-4 text-[#B83232]" />
-              मंडी भाव व बाजार अलर्ट (WhatsApp / ईमेल)
+              {isEn ? "Mandi & Market Alerts (WhatsApp / Email)" : "मंडी भाव व बाजार अलर्ट (WhatsApp / ईमेल)"}
             </div>
             {digestSavedMsg ? (
               <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold leading-relaxed text-emerald-700">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
-                {digestSavedMsg}
+                {isEn
+                  ? "Subscribed! You will receive the 8 AM Mandi & Trade Bulletin."
+                  : digestSavedMsg}
               </p>
             ) : (
               <form onSubmit={handleDigestSubmit} className="mt-2.5 flex gap-1.5">
@@ -363,14 +417,14 @@ export function HeroSection({
                   required
                   value={digestContact}
                   onChange={(e) => setDigestContact(e.target.value)}
-                  placeholder="WhatsApp नंबर या ईमेल..."
+                  placeholder={isEn ? "WhatsApp number or email..." : "WhatsApp नंबर या ईमेल..."}
                   className="min-w-0 flex-1 rounded-lg border border-[#C5DDF0] bg-white px-3 py-2 text-xs text-[#1F2937] focus:border-[#016BB7] focus:outline-none sm:text-sm"
                 />
                 <button
                   type="submit"
                   className="shrink-0 rounded-lg bg-[#016BB7] px-3 py-2 text-xs font-bold text-white hover:bg-[#004E89] sm:text-sm"
                 >
-                  जुड़ें
+                  {isEn ? "Join" : "जुड़ें"}
                 </button>
               </form>
             )}

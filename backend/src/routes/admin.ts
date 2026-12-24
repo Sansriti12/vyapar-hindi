@@ -426,7 +426,7 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
 
       const extractedHotspots = await extractPageHotspotsFromPdf(pdfBuffer);
       const { pdf } = await import("pdf-to-img");
-      const document = await pdf(pdfPath, { scale: 2 });
+      const document = await pdf(pdfPath, { scale: 3 });
       let pageNum = 1;
       for await (const imageBuffer of document) {
         const imgName = `page-${pageNum}.png`;
