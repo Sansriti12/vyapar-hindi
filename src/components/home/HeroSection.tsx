@@ -205,11 +205,11 @@ export function HeroSection({
                   {isEn ? "Lead Story" : "लीड स्टोरी"} • {leadStory.categoryNameHi}
                 </span>
               </div>
-              <div className="p-5 sm:p-7">
-                <h1 className="text-2xl font-extrabold leading-snug text-[#111827] group-hover:text-[#016BB7] sm:text-[28px] lg:text-[31px]">
+              <div className="p-4 sm:p-7">
+                <h1 className="text-xl font-extrabold leading-snug text-[#111827] group-hover:text-[#016BB7] sm:text-[28px] lg:text-[31px]">
                   {leadStory.headline}
                 </h1>
-                <p className="mt-3 text-base leading-relaxed text-[#374151] sm:text-[17px]">
+                <p className="mt-2.5 text-sm leading-relaxed text-[#374151] sm:mt-3 sm:text-[17px]">
                   {leadStory.summary}
                 </p>
 

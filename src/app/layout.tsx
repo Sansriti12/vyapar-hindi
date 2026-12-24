@@ -55,7 +55,7 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Noto+Serif+Devanagari:wght@500;700&display=swap"
         />
       </head>
-      <body className="flex min-h-screen flex-col bg-[#FAF8F3] text-[#1F2937]">
+      <body className="flex min-h-screen flex-col overflow-x-hidden bg-[#FAF8F3] text-[#1F2937]">
         <AppProviders>
           <a
             href="#main-content"

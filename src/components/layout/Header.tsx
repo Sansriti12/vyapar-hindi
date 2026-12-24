@@ -75,8 +75,15 @@ export function Header() {
       <MobileAppSmartBanner />
       {/* 1. Official Janmabhoomi Heritage Blue Utility & Live Market Strip */}
       <div className="bg-[#016BB7] text-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2 text-xs sm:px-4 sm:text-[13px]">
-          <div className="no-scrollbar flex min-w-0 items-center gap-3 overflow-x-auto">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-1.5 text-xs sm:gap-3 sm:px-4 sm:py-2 sm:text-[13px]">
+          <div className="no-scrollbar flex min-w-0 items-center gap-2 overflow-x-auto sm:gap-3">
+            <span className="shrink-0 font-medium text-sky-100 md:hidden">
+              {new Intl.DateTimeFormat(isEn ? "en-IN" : "hi-IN", {
+                day: "numeric",
+                month: "short",
+                timeZone: "Asia/Kolkata",
+              }).format(new Date())}
+            </span>
             <span className="hidden shrink-0 font-medium text-sky-100 md:inline">
               {new Intl.DateTimeFormat(isEn ? "en-IN" : "hi-IN", {
                 ...(isEn ? {} : { weekday: "long" }),
@@ -91,7 +98,7 @@ export function Header() {
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
               LIVE
             </span>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="hidden shrink-0 items-center gap-2 md:flex">
               {MARKET_BENCHMARKS.map((m) => {
                 const label = isEn
                   ? m.symbol === "SENSEX"
@@ -230,23 +237,67 @@ export function Header() {
                 </button>
                 <Link
                   href="/subscribe"
-                  className="rounded-md bg-[#B83232] px-2.5 py-1 text-xs font-bold text-white transition hover:bg-[#992626]"
+                  className="whitespace-nowrap rounded-md bg-[#B83232] px-2 py-1 text-[11px] font-bold text-white transition hover:bg-[#992626] sm:px-2.5 sm:text-xs"
                 >
-                  {isEn ? "Subscribe ₹250/yr" : "सदस्यता ₹250/वर्ष"}
+                  <span className="sm:hidden">{isEn ? "₹250/yr" : "₹250/वर्ष"}</span>
+                  <span className="hidden sm:inline">
+                    {isEn ? "Subscribe ₹250/yr" : "सदस्यता ₹250/वर्ष"}
+                  </span>
                 </Link>
               </div>
             )}
           </div>
         </div>
+
+        {/* Mobile-only Scrollable Live Market Strip (prevents truncation on 360px screens) */}
+        <div className="border-t border-white/15 bg-[#095996] md:hidden">
+          <div className="no-scrollbar mx-auto flex max-w-7xl items-center gap-3 overflow-x-auto px-3 py-1.5 text-[11px]">
+            {MARKET_BENCHMARKS.map((m) => {
+              const label = isEn
+                ? m.symbol === "SENSEX"
+                  ? "Sensex"
+                  : m.symbol === "NIFTY"
+                  ? "Nifty 50"
+                  : "USD/INR"
+                : m.labelHi;
+              return (
+                <Link
+                  key={`mob-${m.symbol}`}
+                  href={m.symbol === "USD/INR" ? "/category/udyog" : "/category/corporate"}
+                  className="flex shrink-0 items-center gap-1 whitespace-nowrap"
+                >
+                  <span className="font-bold text-white">{label}</span>
+                  <span className="font-mono text-sky-100">{m.value}</span>
+                  <span
+                    className={`rounded px-1 py-0.5 text-[10px] font-bold ${
+                      m.isUp
+                        ? "bg-emerald-500/20 text-emerald-300"
+                        : "bg-red-500/20 text-red-300"
+                    }`}
+                  >
+                    {m.isUp ? "▲" : "▼"} {m.percent}
+                  </span>
+                </Link>
+              );
+            })}
+            <span className="text-white/30">•</span>
+            <Link
+              href="/mandi-bhav"
+              className="shrink-0 whitespace-nowrap font-semibold text-amber-300"
+            >
+              {isEn ? "Mandi Rates →" : "मंडी भाव →"}
+            </Link>
+          </div>
+        </div>
       </div>
 
       {/* 2. Official Vyapar Hindi Masthead + Single-Row Navigation */}
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2.5 sm:px-4">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-4 sm:py-2.5">
         <Link href="/" className="flex shrink-0 items-center">
           <img
             src="/assets/logos/vyapar-hindi-logo.svg"
             alt="व्यापार हिंदी — सौराष्ट्र ट्रस्ट प्रकाशन"
-            className="h-11 w-auto object-contain sm:h-12"
+            className="h-9 w-auto object-contain sm:h-11 md:h-12"
           />
         </Link>
 
@@ -289,11 +340,11 @@ export function Header() {
         </nav>
 
         {/* Right Actions: Search + Bright e-Paper CTA + Mobile Menu */}
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => setSearchOpen((v) => !v)}
-            className="rounded-lg border border-[#C5DDF0] bg-[#F0F6FA] p-2 text-[#0B3558] transition hover:bg-[#E3F0FA]"
+            className="rounded-lg border border-[#C5DDF0] bg-[#F0F6FA] p-1.5 text-[#0B3558] transition hover:bg-[#E3F0FA] sm:p-2"
             aria-label="खोजें"
           >
             <Search className="h-4 w-4" />
@@ -311,26 +362,70 @@ export function Header() {
 
           <Link
             href="/epaper"
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-bold shadow-sm transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold shadow-sm transition sm:px-3.5 sm:py-2 sm:text-sm ${
               pathname?.startsWith("/epaper")
                 ? "bg-[#0B3558] text-white"
                 : "bg-[#B83232] text-white hover:bg-[#992626]"
             }`}
           >
-            <Newspaper className="h-4 w-4" />
+            <Newspaper className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             <span>{isEn ? "e-Paper" : "ई-पेपर"}</span>
           </Link>
 
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="rounded-lg border border-[#C5DDF0] bg-white p-2 text-[#0B3558] hover:bg-[#F0F6FA] lg:hidden"
+            className="rounded-lg border border-[#C5DDF0] bg-white p-1.5 text-[#0B3558] hover:bg-[#F0F6FA] sm:p-2 lg:hidden"
             aria-label="मेनू खोलें"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </div>
+
+      {/* Mobile Quick Category Strip (1-tap horizontal pills on phones/tablets) */}
+      <nav
+        aria-label={isEn ? "Mobile categories" : "मोबाइल श्रेणियां"}
+        className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-slate-100 bg-white px-3 py-1.5 lg:hidden"
+      >
+        <Link
+          href="/"
+          className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold transition ${
+            pathname === "/"
+              ? "bg-[#016BB7] text-white"
+              : "bg-[#F0F6FA] text-[#0B3558] hover:bg-[#E3F0FA]"
+          }`}
+        >
+          {isEn ? "Home" : "होम"}
+        </Link>
+        {NAV_CATEGORIES.map((cat) => {
+          const href = `/category/${cat.slug}`;
+          const active = pathname === href;
+          return (
+            <Link
+              key={`mob-cat-${cat.id}`}
+              href={href}
+              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold transition ${
+                active
+                  ? "bg-[#016BB7] text-white"
+                  : "bg-[#F0F6FA] text-[#0B3558] hover:bg-[#E3F0FA]"
+              }`}
+            >
+              {isEn ? cat.nameEn : cat.nameHi}
+            </Link>
+          );
+        })}
+        <Link
+          href="/mandi-bhav"
+          className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold transition ${
+            pathname === "/mandi-bhav"
+              ? "bg-[#016BB7] text-white"
+              : "bg-amber-50 text-[#0B3558] ring-1 ring-amber-200"
+          }`}
+        >
+          {isEn ? "Mandi Rates" : "मंडी भाव"}
+        </Link>
+      </nav>
 
       {/* Sleek Search Modal */}
       {searchOpen && (
@@ -398,46 +493,56 @@ export function Header() {
 
       {/* Mobile Drawer Navigation */}
       {mobileMenuOpen && (
-        <div className="border-t border-[#C5DDF0] bg-white px-4 py-3 lg:hidden">
+        <div className="max-h-[75vh] overflow-y-auto border-t border-[#C5DDF0] bg-white px-4 py-3 lg:hidden">
           <div className="grid grid-cols-2 gap-2">
             <Link
               href="/"
               onClick={() => setMobileMenuOpen(false)}
-              className="rounded-lg bg-[#E3F0FA] px-3 py-2.5 text-[15px] font-bold text-[#016BB7]"
+              className="rounded-lg bg-[#E3F0FA] px-3 py-2.5 text-sm font-bold text-[#016BB7]"
             >
-              होम
+              {isEn ? "Home" : "होम"}
             </Link>
             <Link
               href="/latest"
               onClick={() => setMobileMenuOpen(false)}
-              className="rounded-lg bg-[#FAF8F3] px-3 py-2.5 text-[15px] font-bold text-[#1F2937] hover:bg-[#F0F6FA]"
+              className="rounded-lg bg-[#FAF8F3] px-3 py-2.5 text-sm font-bold text-[#1F2937] hover:bg-[#F0F6FA]"
             >
-              ताजा खबर
+              {isEn ? "Latest News" : "ताजा खबर"}
             </Link>
             {NAV_CATEGORIES.map((cat) => (
               <Link
                 key={cat.id}
                 href={`/category/${cat.slug}`}
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg bg-[#FAF8F3] px-3 py-2.5 text-[15px] font-bold text-[#1F2937] hover:bg-[#F0F6FA]"
+                className="rounded-lg bg-[#FAF8F3] px-3 py-2.5 text-sm font-bold text-[#1F2937] hover:bg-[#F0F6FA]"
               >
-                {cat.nameHi}
+                {isEn ? cat.nameEn : cat.nameHi}
               </Link>
             ))}
             <Link
-              href="/category/vyapar-textile"
+              href="/mandi-bhav"
               onClick={() => setMobileMenuOpen(false)}
-              className="rounded-lg bg-[#FAF8F3] px-3 py-2.5 text-[15px] font-bold text-[#1F2937] hover:bg-[#F0F6FA]"
+              className="rounded-lg bg-amber-50 px-3 py-2.5 text-sm font-bold text-[#0B3558]"
             >
-              व्यापार टेक्सटाइल
+              {isEn ? "Mandi & Bullion" : "मंडी व सर्राफा भाव"}
             </Link>
             <Link
-              href="/category/company-news"
+              href="/saved"
               onClick={() => setMobileMenuOpen(false)}
-              className="rounded-lg bg-[#FAF8F3] px-3 py-2.5 text-[15px] font-bold text-[#1F2937] hover:bg-[#F0F6FA]"
+              className="rounded-lg bg-[#FAF8F3] px-3 py-2.5 text-sm font-bold text-[#1F2937] hover:bg-[#F0F6FA]"
             >
-              कंपनी समाचार
+              {isEn ? `Saved (${savedSlugs.length})` : `सेव खबरें (${savedSlugs.length})`}
             </Link>
+            <a
+              href={GOOGLE_PLAY_APP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileMenuOpen(false)}
+              className="col-span-2 flex items-center justify-center gap-2 rounded-lg bg-[#016BB7] px-3 py-2.5 text-sm font-bold text-white"
+            >
+              <Smartphone className="h-4 w-4" />
+              <span>{isEn ? "Download Janmabhoomi App" : "जन्मभूमि मोबाइल ऐप डाउनलोड करें"}</span>
+            </a>
           </div>
         </div>
       )}

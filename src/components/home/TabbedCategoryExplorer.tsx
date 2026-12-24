@@ -45,7 +45,7 @@ export function TabbedCategoryExplorer({
   const activeMeta = activeTab === "all" ? null : getCategoryBySlug(activeTab);
 
   return (
-    <section className="border-y border-[#C5DDF0] bg-white py-12">
+    <section className="border-y border-[#C5DDF0] bg-white py-8 sm:py-12">
       <div className="mx-auto max-w-7xl px-3 sm:px-4">
         {/* Header + Interactive Pill Tabs */}
         <div className="flex flex-col gap-4 border-b border-[#C5DDF0] pb-4 md:flex-row md:items-center md:justify-between">
