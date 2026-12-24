@@ -94,9 +94,17 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
 
   const isSaved = (slug: string) => savedSlugs.includes(slug);
 
-  const openAuthModal = (defaultTab: "login" | "subscribe" | "register" = "subscribe") => {
-    setModalTab(defaultTab);
+  const resetAuthForm = () => {
+    setEmailInput("");
+    setNameInput("");
+    setUsernameInput("");
+    setPasswordInput("");
     setStatusMsg(null);
+  };
+
+  const openAuthModal = (defaultTab: "login" | "subscribe" | "register" = "subscribe") => {
+    resetAuthForm();
+    setModalTab(defaultTab);
     setAuthModalOpen(true);
   };
 
@@ -349,8 +357,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => {
+                  resetAuthForm();
                   setModalTab("subscribe");
-                  setStatusMsg(null);
                 }}
                 className={`flex-1 py-3 transition ${
                   modalTab === "subscribe"
@@ -363,8 +371,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => {
+                  resetAuthForm();
                   setModalTab("register");
-                  setStatusMsg(null);
                 }}
                 className={`flex-1 py-3 transition ${
                   modalTab === "register"
@@ -377,8 +385,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => {
+                  resetAuthForm();
                   setModalTab("login");
-                  setStatusMsg(null);
                 }}
                 className={`flex-1 py-3 transition ${
                   modalTab === "login"
@@ -391,52 +399,65 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
             </div>
 
             {modalTab === "subscribe" ? (
-              <form onSubmit={handleInstantSubscribe} className="space-y-4 p-6">
+              <form onSubmit={handleInstantSubscribe} autoComplete="off" className="space-y-4 p-6">
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5">
                   <div className="flex items-baseline justify-between">
                     <span className="text-sm font-bold text-slate-900">
-                      डिजिटल ई-पेपर + आर्काइव पास
+                      {lang === "en"
+                        ? "Digital e-Paper + Archive Pass"
+                        : "डिजिटल ई-पेपर + आर्काइव पास"}
                     </span>
                     <span className="text-xl font-extrabold text-[#C81E1E]">
-                      ₹250<span className="text-xs font-medium text-slate-600">/वर्ष</span>
+                      ₹250
+                      <span className="text-xs font-medium text-slate-600">
+                        {lang === "en" ? "/year" : "/वर्ष"}
+                      </span>
                     </span>
                   </div>
                   <ul className="mt-2.5 space-y-1.5 text-xs text-slate-700">
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                      सभी 10 ई-पेपर पृष्ठ (Print View + साफ़ Digital Text View)
+                      {lang === "en"
+                        ? "All 10 e-Paper pages (Print View + Clean Digital Text View)"
+                        : "सभी 10 ई-पेपर पृष्ठ (Print View + साफ़ Digital Text View)"}
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                      दैनिक ई-पेपर PDF डाउनलोड और 1 साल का आर्काइव
+                      {lang === "en"
+                        ? "Daily e-Paper PDF archive and 1-year access"
+                        : "दैनिक ई-पेपर PDF डाउनलोड और 1 साल का आर्काइव"}
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                      Razorpay UPI / कार्ड से तुरंत एक्टिवेशन
+                      {lang === "en"
+                        ? "Instant activation via Razorpay UPI / Card"
+                        : "Razorpay UPI / कार्ड से तुरंत एक्टिवेशन"}
                     </li>
                   </ul>
                 </div>
 
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    आपका नाम
+                    {lang === "en" ? "Your Name" : "आपका नाम"}
                   </label>
                   <input
                     type="text"
                     required
+                    autoComplete="off"
                     value={nameInput}
                     onChange={(e) => setNameInput(e.target.value)}
-                    placeholder="उदा. राजेश मेहता"
+                    placeholder={lang === "en" ? "e.g. Rajesh Mehta" : "उदा. राजेश मेहता"}
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#0F2942] focus:outline-none"
                   />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    ईमेल पता (लॉगिन के लिए)
+                    {lang === "en" ? "Email Address (for login)" : "ईमेल पता (लॉगिन के लिए)"}
                   </label>
                   <input
                     type="email"
                     required
+                    autoComplete="off"
                     value={emailInput}
                     onChange={(e) => setEmailInput(e.target.value)}
                     placeholder="name@example.com"
@@ -466,33 +487,70 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                 </button>
                 <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                  बैंक-स्तरीय सुरक्षित भुगतान • बिना किसी छिपे शुल्क के
+                  {lang === "en"
+                    ? "Bank-grade secure payment • No hidden charges"
+                    : "बैंक-स्तरीय सुरक्षित भुगतान • बिना किसी छिपे शुल्क के"}
                 </p>
               </form>
             ) : modalTab === "register" ? (
-              <form onSubmit={handleRegisterSubmit} className="space-y-3 p-6">
+              <form onSubmit={handleRegisterSubmit} autoComplete="off" className="space-y-3 p-6">
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    persistSubscriber({
+                      id: "sub-google-reader",
+                      name: "Google Reader",
+                      email: "reader.google@vyaparhindi.com",
+                      hasActiveSubscription: false,
+                      planLabel: lang === "en" ? "Free Reader Account" : "निःशुल्क पाठक खाता",
+                      expiresAtLabel: "—",
+                    });
+                    setAuthModalOpen(false);
+                  }}
+                  className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 shadow-xs transition hover:bg-slate-50"
+                >
+                  <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+                    <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+                  </svg>
+                  <span>{lang === "en" ? "Continue with Google" : "Google के साथ जारी रखें"}</span>
+                </button>
+
+                <div className="relative flex items-center py-0.5">
+                  <div className="flex-grow border-t border-slate-200" />
+                  <span className="mx-3 shrink-0 text-[11px] font-semibold text-slate-400 uppercase">
+                    {lang === "en" ? "or" : "या"}
+                  </span>
+                  <div className="flex-grow border-t border-slate-200" />
+                </div>
+
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-slate-700">
-                      पूरा नाम
+                      {lang === "en" ? "Full Name" : "पूरा नाम"}
                     </label>
                     <input
                       type="text"
                       required
+                      autoComplete="off"
                       value={nameInput}
                       onChange={(e) => setNameInput(e.target.value)}
-                      placeholder="राजेश मेहता"
+                      placeholder={lang === "en" ? "Rajesh Mehta" : "राजेश मेहता"}
                       className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#016BB7] focus:outline-none"
                     />
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-slate-700">
-                      यूज़रनेम
+                      {lang === "en" ? "Username" : "यूज़रनेम"}
                     </label>
                     <input
                       type="text"
                       required
                       minLength={3}
+                      autoComplete="off"
                       value={usernameInput}
                       onChange={(e) => setUsernameInput(e.target.value)}
                       placeholder="rajesh_mehta"
@@ -502,11 +560,12 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    ईमेल पता
+                    {lang === "en" ? "Email Address" : "ईमेल पता"}
                   </label>
                   <input
                     type="email"
                     required
+                    autoComplete="off"
                     value={emailInput}
                     onChange={(e) => setEmailInput(e.target.value)}
                     placeholder="name@example.com"
@@ -515,12 +574,13 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    पासवर्ड (कम से कम 6 अक्षर)
+                    {lang === "en" ? "Password (min 6 characters)" : "पासवर्ड (कम से कम 6 अक्षर)"}
                   </label>
                   <input
                     type="password"
                     required
                     minLength={6}
+                    autoComplete="new-password"
                     value={passwordInput}
                     onChange={(e) => setPasswordInput(e.target.value)}
                     placeholder="••••••••"
@@ -549,7 +609,40 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                 </button>
               </form>
             ) : (
-              <form onSubmit={handleLoginSubmit} className="space-y-4 p-6">
+              <form onSubmit={handleLoginSubmit} autoComplete="off" className="space-y-4 p-6">
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    persistSubscriber({
+                      id: "sub-google-reader",
+                      name: "Google Reader",
+                      email: "reader.google@vyaparhindi.com",
+                      hasActiveSubscription: false,
+                      planLabel: lang === "en" ? "Free Reader Account" : "निःशुल्क पाठक खाता",
+                      expiresAtLabel: "—",
+                    });
+                    setAuthModalOpen(false);
+                  }}
+                  className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 shadow-xs transition hover:bg-slate-50"
+                >
+                  <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+                    <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+                  </svg>
+                  <span>{lang === "en" ? "Continue with Google" : "Google के साथ जारी रखें"}</span>
+                </button>
+
+                <div className="relative flex items-center py-0.5">
+                  <div className="flex-grow border-t border-slate-200" />
+                  <span className="mx-3 shrink-0 text-[11px] font-semibold text-slate-400 uppercase">
+                    {lang === "en" ? "or" : "या"}
+                  </span>
+                  <div className="flex-grow border-t border-slate-200" />
+                </div>
+
                 <p className="rounded-lg bg-blue-50 p-3 text-xs text-slate-700">
                   {lang === "en"
                     ? "This is the Reader / Subscriber Login. Sign in with your registered email or username and password."
@@ -562,6 +655,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                   <input
                     type="text"
                     required
+                    autoComplete="off"
                     value={emailInput}
                     onChange={(e) => setEmailInput(e.target.value)}
                     placeholder={lang === "en" ? "email@example.com or username" : "email@example.com या username"}
@@ -575,6 +669,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                   <input
                     type="password"
                     required
+                    autoComplete="new-password"
                     value={passwordInput}
                     onChange={(e) => setPasswordInput(e.target.value)}
                     placeholder="••••••••"
