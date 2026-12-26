@@ -11,6 +11,7 @@ import {
 } from "../lib/auth.js";
 
 const registerSchema = z.object({
+  publicationId: z.enum(["pub-vyapar-hi", "pub-vyapar-gu"]).default("pub-vyapar-hi"),
   email: z.string().email(),
   fullName: z.string().min(2),
   username: z
@@ -23,6 +24,7 @@ const registerSchema = z.object({
 });
 
 const loginSchema = z.object({
+  publicationId: z.enum(["pub-vyapar-hi", "pub-vyapar-gu"]).default("pub-vyapar-hi"),
   identifier: z.string().min(2).optional(),
   email: z.string().min(2).optional(),
   password: z.string().min(1),
@@ -72,9 +74,12 @@ export const authAndPaymentRoutes: FastifyPluginAsync = async (app) => {
       });
     }
 
+    const publicationId = parsed.data.publicationId;
     const email = parsed.data.email.toLowerCase().trim();
     const username = parsed.data.username ? parsed.data.username.toLowerCase().trim() : null;
-    const existing = await prisma.subscriber.findUnique({ where: { email } });
+    const existing = await prisma.subscriber.findUnique({
+      where: { publicationId_email: { publicationId, email } },
+    });
     if (existing) {
       return reply.status(409).send({
         success: false,
@@ -82,7 +87,9 @@ export const authAndPaymentRoutes: FastifyPluginAsync = async (app) => {
       });
     }
     if (username) {
-      const existingUser = await prisma.subscriber.findUnique({ where: { username } });
+      const existingUser = await prisma.subscriber.findUnique({
+        where: { publicationId_username: { publicationId, username } },
+      });
       if (existingUser) {
         return reply.status(409).send({
           success: false,
@@ -93,6 +100,7 @@ export const authAndPaymentRoutes: FastifyPluginAsync = async (app) => {
 
     const subscriber = await prisma.subscriber.create({
       data: {
+        publicationId,
         email,
         username,
         fullName: parsed.data.fullName.trim(),
@@ -128,12 +136,16 @@ export const authAndPaymentRoutes: FastifyPluginAsync = async (app) => {
       return reply.status(400).send({ success: false, error: "Invalid credentials" });
     }
 
+    const publicationId = parsed.data.publicationId;
     const rawId = (parsed.data.identifier || parsed.data.email || "").toLowerCase().trim();
     if (!rawId) {
       return reply.status(400).send({ success: false, error: "Email or username is required" });
     }
     const subscriber = await prisma.subscriber.findFirst({
-      where: rawId.includes("@") ? { email: rawId } : { username: rawId },
+      where: {
+        publicationId,
+        ...(rawId.includes("@") ? { email: rawId } : { username: rawId }),
+      },
       include: {
         subscriptions: {
           where: { status: "ACTIVE", expiresAt: { gt: new Date() } },
@@ -224,10 +236,15 @@ export const authAndPaymentRoutes: FastifyPluginAsync = async (app) => {
     }
 
     const email = parsed.data.email.toLowerCase().trim();
-    let subscriber = await prisma.subscriber.findUnique({ where: { email } });
+    let subscriber = await prisma.subscriber.findUnique({
+      where: {
+        publicationId_email: { publicationId: plan.publicationId, email },
+      },
+    });
     if (!subscriber) {
       subscriber = await prisma.subscriber.create({
         data: {
+          publicationId: plan.publicationId,
           email,
           fullName: parsed.data.fullName?.trim() || email.split("@")[0],
           passwordHash: hashPassword(crypto.randomBytes(12).toString("hex")),
@@ -302,7 +319,12 @@ export const authAndPaymentRoutes: FastifyPluginAsync = async (app) => {
     }
 
     const subscriber = await prisma.subscriber.findUnique({
-      where: { email: email.toLowerCase().trim() },
+      where: {
+        publicationId_email: {
+          publicationId: plan.publicationId,
+          email: email.toLowerCase().trim(),
+        },
+      },
     });
     if (!subscriber) {
       return reply.status(404).send({ success: false, error: "Subscriber not found" });
@@ -403,16 +425,19 @@ export const authAndPaymentRoutes: FastifyPluginAsync = async (app) => {
 
   // Real Newsletter / Daily Market Digest Subscription
   app.post("/newsletter/subscribe", async (req, reply) => {
-    const body = req.body as { email?: string };
+    const body = req.body as { email?: string; publicationId?: string };
     const email = (body?.email || "").toLowerCase().trim();
+    const publicationId =
+      body?.publicationId === "pub-vyapar-gu" ? "pub-vyapar-gu" : "pub-vyapar-hi";
     if (!email || !email.includes("@")) {
       return reply.status(400).send({ success: false, error: "Valid email is required" });
     }
 
     await prisma.subscriber.upsert({
-      where: { email },
+      where: { publicationId_email: { publicationId, email } },
       update: {},
       create: {
+        publicationId,
         email,
         fullName: email.split("@")[0],
         passwordHash: hashPassword(crypto.randomBytes(12).toString("hex")),

@@ -211,17 +211,20 @@ model SubscriptionPlan {
 }
 
 model Subscriber {
-  id           String   @id @default(uuid()) @db.Uuid
-  email        String   @unique @db.VarChar(255)
-  username     String?  @unique @db.VarChar(60)
-  fullName     String   @map("full_name") @db.VarChar(150)
-  passwordHash String   @map("password_hash") @db.VarChar(255)
-  createdAt    DateTime @default(now()) @map("created_at")
+  id            String   @id @default(uuid()) @db.Uuid
+  publicationId String   @default("pub-vyapar-hi") @map("publication_id") @db.VarChar(50)
+  email         String   @db.VarChar(255)
+  username      String?  @db.VarChar(60)
+  fullName      String   @map("full_name") @db.VarChar(150)
+  passwordHash  String   @map("password_hash") @db.VarChar(255)
+  createdAt     DateTime @default(now()) @map("created_at")
 
   sessions      SubscriberSession[]
   subscriptions UserSubscription[]
   orders        PaymentOrder[]
 
+  @@unique([publicationId, email])
+  @@unique([publicationId, username])
   @@map("subscribers")
 }
 

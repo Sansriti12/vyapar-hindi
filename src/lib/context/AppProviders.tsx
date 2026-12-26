@@ -143,7 +143,11 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       const res = await fetch("/api/v1/subscriber/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier: emailInput, password: passwordInput }),
+        body: JSON.stringify({
+          publicationId: process.env.NEXT_PUBLIC_PUBLICATION_ID || "pub-vyapar-hi",
+          identifier: emailInput,
+          password: passwordInput,
+        }),
       });
 
       if (res.ok) {
@@ -206,6 +210,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          publicationId: process.env.NEXT_PUBLIC_PUBLICATION_ID || "pub-vyapar-hi",
           fullName: nameInput.trim(),
           username: usernameInput.trim() || undefined,
           email: emailInput.trim(),
