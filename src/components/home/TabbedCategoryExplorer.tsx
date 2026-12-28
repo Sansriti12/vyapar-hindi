@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Clock } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { EXPLORER_TAB_SLUGS, getCategoryBySlug } from "@/lib/data/categories";
 import { useApp } from "@/lib/context/AppProviders";
 import { useLocalizedArticles } from "@/lib/useTranslatedArticles";
@@ -40,7 +40,26 @@ export function TabbedCategoryExplorer({
     return dedupedArticles.filter((a) => a.categorySlug === activeTab);
   }, [activeTab, dedupedArticles]);
 
-  const featured = filtered[0] || dedupedArticles[0];
+  const carouselSlides = useMemo(
+    () => (filtered.length > 0 ? filtered.slice(0, 4) : dedupedArticles.slice(0, 4)),
+    [filtered, dedupedArticles]
+  );
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [carouselPaused, setCarouselPaused] = useState(false);
+
+  useEffect(() => {
+    setActiveSlide(0);
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (carouselSlides.length <= 1 || carouselPaused) return;
+    const timer = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % carouselSlides.length);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [carouselSlides.length, carouselPaused]);
+
+  const featured = carouselSlides[activeSlide % Math.max(1, carouselSlides.length)] || filtered[0] || dedupedArticles[0];
   const listItems = filtered.slice(1, 6);
   const activeMeta = activeTab === "all" ? null : getCategoryBySlug(activeTab);
 
@@ -100,18 +119,65 @@ export function TabbedCategoryExplorer({
         <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
           {featured && (
             <div className="lg:col-span-6">
-              <Link
-                href={`/article/${featured.slug}`}
-                className="group block overflow-hidden rounded-2xl bg-[#FAF8F3] ring-1 ring-[#C5DDF0]"
+              <div
+                onMouseEnter={() => setCarouselPaused(true)}
+                onMouseLeave={() => setCarouselPaused(false)}
+                className="group overflow-hidden rounded-2xl bg-[#FAF8F3] ring-1 ring-[#C5DDF0]"
               >
-                <div className="aspect-[16/9] overflow-hidden">
-                  <img
-                    src={featured.imageUrl}
-                    alt={featured.headline}
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-                  />
+                <div className="relative aspect-[16/9] overflow-hidden bg-[#0B3558]">
+                  <Link href={`/article/${featured.slug}`} className="block h-full w-full">
+                    <img
+                      src={featured.imageUrl}
+                      alt={featured.headline}
+                      className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                    />
+                  </Link>
+                  {carouselSlides.length > 1 && (
+                    <>
+                      <span className="pointer-events-none absolute top-3 right-3 rounded-full bg-slate-950/65 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-xs">
+                        {(activeSlide % carouselSlides.length) + 1} / {carouselSlides.length}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={isEn ? "Previous featured story" : "पिछला लेख"}
+                        onClick={() =>
+                          setActiveSlide(
+                            (prev) => (prev - 1 + carouselSlides.length) % carouselSlides.length
+                          )
+                        }
+                        className="absolute top-1/2 left-3 -translate-y-1/2 rounded-full bg-slate-950/60 p-2 text-white shadow transition hover:bg-[#016BB7]"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={isEn ? "Next featured story" : "अगला लेख"}
+                        onClick={() =>
+                          setActiveSlide((prev) => (prev + 1) % carouselSlides.length)
+                        }
+                        className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full bg-slate-950/60 p-2 text-white shadow transition hover:bg-[#016BB7]"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                      <div className="absolute right-3 bottom-3 flex items-center gap-1.5 rounded-full bg-slate-950/55 px-2.5 py-1 backdrop-blur-xs">
+                        {carouselSlides.map((slide, i) => (
+                          <button
+                            key={slide.id}
+                            type="button"
+                            aria-label={`Slide ${i + 1}`}
+                            onClick={() => setActiveSlide(i)}
+                            className={`h-2 rounded-full transition-all ${
+                              i === activeSlide % carouselSlides.length
+                                ? "w-5 bg-white"
+                                : "w-2 bg-white/50 hover:bg-white/80"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </div>
-                <div className="p-5 sm:p-6">
+                <Link href={`/article/${featured.slug}`} className="block p-5 sm:p-6">
                   <span className="inline-block rounded bg-[#B83232]/10 px-2.5 py-0.5 text-xs font-bold text-[#B83232]">
                     {featured.categoryNameHi}
                   </span>
@@ -126,11 +192,11 @@ export function TabbedCategoryExplorer({
                     <span>•</span>
                     <span className="inline-flex items-center gap-1">
                       <Clock className="h-4 w-4 text-[#016BB7]" />
-                      {featured.readTimeMinutes} मिनट
+                      {featured.readTimeMinutes} {isEn ? "min" : "मिनट"}
                     </span>
                   </p>
-                </div>
-              </Link>
+                </Link>
+              </div>
             </div>
           )}
 
