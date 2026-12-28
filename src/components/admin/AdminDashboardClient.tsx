@@ -127,11 +127,11 @@ export function AdminDashboardClient() {
   const [savingArticle, setSavingArticle] = useState(false);
 
   // e-Paper Upload State
-  const formatHiDate = (iso: string) => {
+  const formatEditionDate = (iso: string, pubId: string) => {
     try {
       const [y, m, d] = iso.split("-").map(Number);
       if (!y || !m || !d) return iso;
-      return new Intl.DateTimeFormat("hi-IN", {
+      return new Intl.DateTimeFormat(pubId === "pub-vyapar-gu" ? "gu-IN" : "hi-IN", {
         day: "numeric",
         month: "long",
         year: "numeric",
@@ -142,7 +142,9 @@ export function AdminDashboardClient() {
   };
   const todayIso = new Date().toISOString().slice(0, 10);
   const [epDate, setEpDate] = useState(todayIso);
-  const [epDisplayDate, setEpDisplayDate] = useState(() => formatHiDate(todayIso));
+  const [epDisplayDate, setEpDisplayDate] = useState(() =>
+    formatEditionDate(todayIso, "pub-vyapar-hi")
+  );
   const [epCity, setEpCity] = useState("Mumbai Edition");
   const [epVolume, setEpVolume] = useState("Vol : 40, Issue : 37");
   const [epFile, setEpFile] = useState<File | null>(null);
@@ -530,9 +532,11 @@ export function AdminDashboardClient() {
           <select
             aria-label="Select Publication"
             value={publicationId}
-            onChange={(e) =>
-              setPublicationId(e.target.value as "pub-vyapar-hi" | "pub-vyapar-gu")
-            }
+            onChange={(e) => {
+              const nextPub = e.target.value as "pub-vyapar-hi" | "pub-vyapar-gu";
+              setPublicationId(nextPub);
+              setEpDisplayDate(formatEditionDate(epDate, nextPub));
+            }}
             className="rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-sm font-bold text-white focus:outline-none"
           >
             <option value="pub-vyapar-hi" className="text-slate-900">
@@ -730,7 +734,7 @@ export function AdminDashboardClient() {
                 onChange={(e) => {
                   const nextIso = e.target.value;
                   setEpDate(nextIso);
-                  setEpDisplayDate(formatHiDate(nextIso));
+                  setEpDisplayDate(formatEditionDate(nextIso, publicationId));
                 }}
                 className="w-full rounded-lg border border-[#C5DDF0] px-3 py-2 text-sm"
               />
