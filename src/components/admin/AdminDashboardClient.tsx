@@ -124,6 +124,8 @@ export function AdminDashboardClient() {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [artBreaking, setArtBreaking] = useState(false);
   const [artLead, setArtLead] = useState(false);
+  const [artPublishMode, setArtPublishMode] = useState<"now" | "schedule">("now");
+  const [artScheduledAt, setArtScheduledAt] = useState("");
   const [savingArticle, setSavingArticle] = useState(false);
 
   // e-Paper Upload State
@@ -260,6 +262,15 @@ export function AdminDashboardClient() {
     showToast("Your admin session expired. Please sign in again.");
   };
 
+  const toLocalDateTimeValue = (iso?: string) => {
+    const d = iso ? new Date(iso) : new Date(Date.now() + 60 * 60 * 1000);
+    if (Number.isNaN(d.getTime())) return "";
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
+      d.getHours()
+    )}:${pad(d.getMinutes())}`;
+  };
+
   const openCreateModal = () => {
     setEditingArticleId(null);
     setArtHeadline("");
@@ -271,6 +282,8 @@ export function AdminDashboardClient() {
     setArtImageUrl("");
     setArtBreaking(false);
     setArtLead(false);
+    setArtPublishMode("now");
+    setArtScheduledAt(toLocalDateTimeValue());
     setArticleModalOpen(true);
   };
 
@@ -286,6 +299,10 @@ export function AdminDashboardClient() {
     setArtImageUrl(art.featuredImageUrl || "");
     setArtBreaking(art.isBreaking);
     setArtLead(art.isLeadStory);
+    const isFutureSched =
+      art.status === "SCHEDULED" && new Date(art.publishedAt).getTime() > Date.now();
+    setArtPublishMode(isFutureSched ? "schedule" : "now");
+    setArtScheduledAt(toLocalDateTimeValue(isFutureSched ? art.publishedAt : undefined));
     setArticleModalOpen(true);
   };
 
@@ -355,6 +372,10 @@ export function AdminDashboardClient() {
           tags,
           isBreaking: artBreaking,
           isLeadStory: artLead,
+          scheduledAt:
+            artPublishMode === "schedule" && artScheduledAt
+              ? new Date(artScheduledAt).toISOString()
+              : "",
         }),
       });
 
@@ -365,7 +386,13 @@ export function AdminDashboardClient() {
 
       if (res.ok) {
         setArticleModalOpen(false);
-        showToast(editingArticleId ? "Article updated!" : "New article published!");
+        showToast(
+          artPublishMode === "schedule" && artScheduledAt
+            ? `Article scheduled for ${new Date(artScheduledAt).toLocaleString()}!`
+            : editingArticleId
+            ? "Article updated!"
+            : "New article published!"
+        );
         await loadDashboardData(token, publicationId);
       } else {
         const err = await res.json();
@@ -676,6 +703,18 @@ export function AdminDashboardClient() {
                         {art.category?.nameEn || art.categoryId}
                       </td>
                       <td className="py-3 pr-4 text-xs">
+                        {art.status === "SCHEDULED" &&
+                          new Date(art.publishedAt).getTime() > Date.now() && (
+                            <span className="mr-1 rounded bg-sky-100 px-2 py-0.5 font-bold text-[#016BB7]">
+                              Scheduled •{" "}
+                              {new Date(art.publishedAt).toLocaleString("en-IN", {
+                                day: "2-digit",
+                                month: "short",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </span>
+                          )}
                         {art.isLeadStory && (
                           <span className="mr-1 rounded bg-red-100 px-2 py-0.5 font-bold text-[#B83232]">
                             Lead Story
@@ -1023,12 +1062,51 @@ export function AdminDashboardClient() {
                   Show in Breaking News Ticker
                 </label>
               </div>
+              <div className="rounded-xl border border-[#C5DDF0] bg-[#F8FBFE] p-3">
+                <p className="mb-2 text-xs font-bold text-[#0B3558]">Publish Schedule</p>
+                <div className="flex flex-wrap gap-4 text-xs font-semibold text-[#1F2937]">
+                  <label className="flex items-center gap-1.5">
+                    <input
+                      type="radio"
+                      name="publishMode"
+                      checked={artPublishMode === "now"}
+                      onChange={() => setArtPublishMode("now")}
+                    />
+                    Publish Immediately
+                  </label>
+                  <label className="flex items-center gap-1.5">
+                    <input
+                      type="radio"
+                      name="publishMode"
+                      checked={artPublishMode === "schedule"}
+                      onChange={() => setArtPublishMode("schedule")}
+                    />
+                    Schedule for Specific Date &amp; Time
+                  </label>
+                </div>
+                {artPublishMode === "schedule" && (
+                  <div className="mt-2.5">
+                    <input
+                      type="datetime-local"
+                      required
+                      value={artScheduledAt}
+                      onChange={(e) => setArtScheduledAt(e.target.value)}
+                      className="w-full rounded-lg border border-[#C5DDF0] bg-white px-3 py-2 text-sm text-[#1F2937]"
+                    />
+                  </div>
+                )}
+              </div>
+
               <button
                 type="submit"
                 disabled={savingArticle}
                 className="w-full rounded-xl bg-[#016BB7] px-4 py-3 text-sm font-bold text-white hover:bg-[#015a99]"
               >
-                {savingArticle ? "Saving..." : "Publish / Save Article"}
+                {savingArticle
+                  ? "Saving..."
+                  : artPublishMode === "schedule"
+                  ? "Schedule Article"
+                  : "Publish / Save Article"}
               </button>
             </form>
           </div>

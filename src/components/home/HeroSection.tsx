@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Newspaper,
   CheckCircle2,
@@ -126,18 +128,35 @@ export function HeroSection({
     return CITY_MANDI_OVERRIDES[selectedCity] || mandiRates;
   }, [mandiRates, selectedCity]);
 
+  const leadSlides = useMemo(
+    () => [leadStory, ...quickStories.filter((s) => s.id !== leadStory.id).slice(0, 3)],
+    [leadStory, quickStories]
+  );
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [carouselPaused, setCarouselPaused] = useState(false);
+
+  useEffect(() => {
+    if (leadSlides.length <= 1 || carouselPaused) return;
+    const timer = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % leadSlides.length);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [leadSlides.length, carouselPaused]);
+
+  const activeLead = leadSlides[activeSlide % leadSlides.length] || leadStory;
+
   const keyTakeaways = useMemo(() => {
-    const pts = (leadStory.paragraphs || [])
+    const pts = (activeLead.paragraphs || [])
       .map((p) => p.replace(/^[^।]+।\s*/, "").trim())
       .filter(Boolean)
       .slice(0, 2)
       .map((p) => (p.length > 115 ? `${p.slice(0, 112).trim()}...` : p));
     if (pts.length >= 2) return pts;
     return [
-      leadStory.summary,
+      activeLead.summary,
       "घरेलू विनिर्माण, टेक्सटाइल निर्यात और एमएसएमई ऑर्डर बुक में प्रत्यक्ष तेजी की उम्मीद।",
     ];
-  }, [leadStory]);
+  }, [activeLead]);
 
   const handleDigestSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -191,26 +210,74 @@ export function HeroSection({
           ))}
         </div>
 
-        {/* CENTER COLUMN: Featured Lead Business Story */}
+        {/* CENTER COLUMN: Featured Lead Business Story Carousel */}
         <div className="order-1 lg:order-2 lg:col-span-6">
-          <article className="group overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[#C5DDF0]">
-            <Link href={`/article/${leadStory.slug}`} className="block">
-              <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#0B3558]">
+          <article
+            onMouseEnter={() => setCarouselPaused(true)}
+            onMouseLeave={() => setCarouselPaused(false)}
+            className="group overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[#C5DDF0]"
+          >
+            <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#0B3558]">
+              <Link href={`/article/${activeLead.slug}`} className="block h-full w-full">
                 <img
-                  src={leadStory.imageUrl}
-                  alt={leadStory.headline}
+                  src={activeLead.imageUrl}
+                  alt={activeLead.headline}
                   className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]"
                 />
-                <span className="absolute top-3 left-3 rounded-full bg-[#B83232] px-3.5 py-1 text-xs font-bold text-white shadow">
-                  {isEn ? "Lead Story" : "लीड स्टोरी"} • {leadStory.categoryNameHi}
-                </span>
-              </div>
+              </Link>
+              <span className="pointer-events-none absolute top-3 left-3 rounded-full bg-[#B83232] px-3.5 py-1 text-xs font-bold text-white shadow">
+                {isEn ? "Lead Story" : "लीड स्टोरी"} • {activeLead.categoryNameHi}
+              </span>
+              {leadSlides.length > 1 && (
+                <>
+                  <span className="pointer-events-none absolute top-3 right-3 rounded-full bg-slate-950/65 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-xs">
+                    {(activeSlide % leadSlides.length) + 1} / {leadSlides.length}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={isEn ? "Previous lead story" : "पिछली लीड स्टोरी"}
+                    onClick={() =>
+                      setActiveSlide(
+                        (prev) => (prev - 1 + leadSlides.length) % leadSlides.length
+                      )
+                    }
+                    className="absolute top-1/2 left-3 -translate-y-1/2 rounded-full bg-slate-950/60 p-2 text-white shadow transition hover:bg-[#016BB7]"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={isEn ? "Next lead story" : "अगली लीड स्टोरी"}
+                    onClick={() => setActiveSlide((prev) => (prev + 1) % leadSlides.length)}
+                    className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full bg-slate-950/60 p-2 text-white shadow transition hover:bg-[#016BB7]"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                  <div className="absolute right-3 bottom-3 flex items-center gap-1.5 rounded-full bg-slate-950/55 px-2.5 py-1 backdrop-blur-xs">
+                    {leadSlides.map((slide, i) => (
+                      <button
+                        key={slide.id}
+                        type="button"
+                        aria-label={`Slide ${i + 1}`}
+                        onClick={() => setActiveSlide(i)}
+                        className={`h-2 rounded-full transition-all ${
+                          i === activeSlide % leadSlides.length
+                            ? "w-5 bg-white"
+                            : "w-2 bg-white/50 hover:bg-white/80"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+            <Link href={`/article/${activeLead.slug}`} className="block">
               <div className="p-4 sm:p-7">
                 <h1 className="text-xl font-extrabold leading-snug text-[#111827] group-hover:text-[#016BB7] sm:text-[28px] lg:text-[31px]">
-                  {leadStory.headline}
+                  {activeLead.headline}
                 </h1>
                 <p className="mt-2.5 text-sm leading-relaxed text-[#374151] sm:mt-3 sm:text-[17px]">
-                  {leadStory.summary}
+                  {activeLead.summary}
                 </p>
 
                 {/* 2-Bullet Key Takeaways */}
@@ -230,11 +297,11 @@ export function HeroSection({
 
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3.5 text-sm text-[#4B5563]">
                   <span className="font-semibold text-[#1F2937]">
-                    {leadStory.authorName} • {leadStory.displayDate}
+                    {activeLead.authorName} • {activeLead.displayDate}
                   </span>
                   <span className="inline-flex items-center gap-1.5 font-medium">
                     <Clock className="h-4 w-4 text-[#016BB7]" />
-                    {leadStory.readTimeMinutes} मिनट पठन
+                    {activeLead.readTimeMinutes} {isEn ? "min read" : "मिनट पठन"}
                   </span>
                 </div>
               </div>

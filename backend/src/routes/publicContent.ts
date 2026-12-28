@@ -124,8 +124,15 @@ export const publicContentRoutes: FastifyPluginAsync = async (app) => {
       lang?: string;
     };
 
+    const now = new Date();
     const allPublished = await prisma.article.findMany({
-      where: { publicationId: publication, status: "PUBLISHED" },
+      where: {
+        publicationId: publication,
+        OR: [
+          { status: "PUBLISHED", publishedAt: { lte: now } },
+          { status: "SCHEDULED", publishedAt: { lte: now } },
+        ],
+      },
       include: { category: true, translations: true },
       orderBy: { publishedAt: "desc" },
       take: 40,
@@ -168,10 +175,14 @@ export const publicContentRoutes: FastifyPluginAsync = async (app) => {
       limit?: string;
     };
 
+    const now = new Date();
     const take = Math.min(50, Math.max(1, parseInt(limit, 10) || 24));
     const where: Record<string, unknown> = {
       publicationId: publication,
-      status: "PUBLISHED",
+      OR: [
+        { status: "PUBLISHED", publishedAt: { lte: now } },
+        { status: "SCHEDULED", publishedAt: { lte: now } },
+      ],
     };
 
     if (category) {
@@ -222,7 +233,12 @@ export const publicContentRoutes: FastifyPluginAsync = async (app) => {
       include: { category: true, translations: true },
     });
 
-    if (!article || article.status !== "PUBLISHED") {
+    const now = new Date();
+    const isLive =
+      article &&
+      (article.status === "PUBLISHED" || article.status === "SCHEDULED") &&
+      article.publishedAt.getTime() <= now.getTime();
+    if (!article || !isLive) {
       return reply.status(404).send({ success: false, error: "Article not found" });
     }
 

@@ -39,6 +39,7 @@ const createArticleSchema = z.object({
   authorName: z.string().optional(),
   isBreaking: z.boolean().default(false),
   isLeadStory: z.boolean().default(false),
+  scheduledAt: z.string().optional(),
   tags: z.array(z.string()).default([]),
 });
 
@@ -51,6 +52,7 @@ const updateArticleSchema = z.object({
   featuredImageUrl: z.string().optional(),
   isBreaking: z.boolean().optional(),
   isLeadStory: z.boolean().optional(),
+  scheduledAt: z.string().optional(),
   status: z.enum(["DRAFT", "SCHEDULED", "PUBLISHED", "ARCHIVED"]).optional(),
   tags: z.array(z.string()).optional(),
 });
@@ -199,11 +201,19 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
       });
     }
 
+    const scheduledDate = d.scheduledAt ? new Date(d.scheduledAt) : null;
+    const isScheduledFuture = Boolean(
+      scheduledDate &&
+        !Number.isNaN(scheduledDate.getTime()) &&
+        scheduledDate.getTime() > Date.now()
+    );
+
     const created = await prisma.article.create({
       data: {
         publicationId: d.publicationId,
         categoryId: d.categoryId,
-        status: "PUBLISHED",
+        status: isScheduledFuture ? "SCHEDULED" : "PUBLISHED",
+        publishedAt: isScheduledFuture && scheduledDate ? scheduledDate : new Date(),
         isBreaking: d.isBreaking,
         isLeadStory: d.isLeadStory,
         featuredImageUrl: d.featuredImageUrl || "/images/articles/trade-shipping.jpg",
@@ -266,6 +276,13 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
       return reply.status(404).send({ success: false, error: "Article not found" });
     }
 
+    const scheduledDate = d.scheduledAt ? new Date(d.scheduledAt) : null;
+    const isScheduledFuture = Boolean(
+      scheduledDate &&
+        !Number.isNaN(scheduledDate.getTime()) &&
+        scheduledDate.getTime() > Date.now()
+    );
+
     const updated = await prisma.article.update({
       where: { id },
       data: {
@@ -273,7 +290,13 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
         ...(d.featuredImageUrl !== undefined ? { featuredImageUrl: d.featuredImageUrl } : {}),
         ...(d.isBreaking !== undefined ? { isBreaking: d.isBreaking } : {}),
         ...(d.isLeadStory !== undefined ? { isLeadStory: d.isLeadStory } : {}),
-        ...(d.status ? { status: d.status } : {}),
+        ...(d.scheduledAt !== undefined
+          ? isScheduledFuture && scheduledDate
+            ? { status: "SCHEDULED", publishedAt: scheduledDate }
+            : { status: "PUBLISHED", publishedAt: new Date() }
+          : d.status
+          ? { status: d.status }
+          : {}),
         ...(d.tags ? { tags: d.tags } : {}),
       },
     });
