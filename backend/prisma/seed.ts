@@ -230,7 +230,7 @@ async function main() {
     },
     {
       slug: "vg-editorial-rbi-upi-digital-rules-2026",
-      categoryId: "cat-editorial",
+      categoryId: "cat-editorial-hi",
       imageUrl: "/images/articles/editorial-desk.svg",
       authorName: "તંત્રી વિભાગ",
       tags: ["તંત્રીલેખ", "UPI", "બેંકિંગ"],
@@ -305,6 +305,33 @@ async function main() {
         rate: m.rate,
         change: m.change,
         isUp: m.isUp,
+        displayOrder: i + 1,
+      },
+    });
+  }
+
+  const guMandiRates = [
+    { id: "vg-gold", commodityHi: "સોનું (24K)", commodityGu: "સોનું (24K)", marketCenter: "મુંબઈ ઝવેરી બજાર", unit: "10 ગ્રામ", rate: "₹78,450", change: "+₹320", isUp: true },
+    { id: "vg-silver", commodityHi: "ચાંદી (999)", commodityGu: "ચાંદી (999)", marketCenter: "મુંબઈ ઝવેરી બજાર", unit: "1 કિગ્રા", rate: "₹92,300", change: "+₹540", isUp: true },
+    { id: "vg-cotton", commodityHi: "કપાસ (શંકર-6)", commodityGu: "કપાસ (શંકર-6)", marketCenter: "રાજકોટ મંડી", unit: "1 કેન્ડી", rate: "₹56,800", change: "+₹400", isUp: true },
+    { id: "vg-jeera", commodityHi: "જીરું (ક્વોલિટી)", commodityGu: "જીરું (ક્વોલિટી)", marketCenter: "ઊંઝા મંડી", unit: "20 કિગ્રા", rate: "₹4,980", change: "+₹85", isUp: true },
+    { id: "vg-groundnut", commodityHi: "મગફળી તેલ", commodityGu: "મગફળી તેલ", marketCenter: "અમદાવાદ મંડી", unit: "15 કિગ્રા", rate: "₹2,410", change: "-₹20", isUp: false },
+  ];
+  for (let i = 0; i < guMandiRates.length; i++) {
+    const gm = guMandiRates[i];
+    await prisma.mandiRate.upsert({
+      where: { id: gm.id },
+      update: { rate: gm.rate, change: gm.change, isUp: gm.isUp, displayOrder: i + 1 },
+      create: {
+        id: gm.id,
+        publicationId: "pub-vyapar-gu",
+        commodityHi: gm.commodityHi,
+        commodityGu: gm.commodityGu,
+        marketCenter: gm.marketCenter,
+        unit: gm.unit,
+        rate: gm.rate,
+        change: gm.change,
+        isUp: gm.isUp,
         displayOrder: i + 1,
       },
     });
@@ -389,8 +416,13 @@ async function main() {
   });
 
   await prisma.subscriptionPlan.upsert({
-    where: { id: "plan-vg-annual-100" },
-    update: { priceInr: 100.0, isActive: true },
+    where: { code: "VG_EPAPER_ANNUAL" },
+    update: {
+      nameGu: "વ્યાપાર ગુજરાતી ડિજિટલ ઈ-પેપર (૧ વર્ષ)",
+      priceInr: 100.0,
+      isActive: true,
+      features: ["દ્વિ-સાપ્તાહિક તમામ પૃષ્ઠો", "ડિજિટલ ટેક્સ્ટ વ્યૂ", "૧ વર્ષનું આર્કાઇવ"],
+    },
     create: {
       id: "plan-vg-annual-100",
       publicationId: "pub-vyapar-gu",
