@@ -970,7 +970,7 @@ export function EpaperViewerClient({
                         key={pg.id}
                         type="button"
                         onClick={() => setActivePageNum(pg.pageNumber)}
-                        className={`flex shrink-0 items-center gap-2.5 rounded-xl border p-1.5 text-left transition lg:w-full ${
+                        className={`flex max-w-[210px] shrink-0 items-center gap-2.5 rounded-xl border p-1.5 text-left transition sm:max-w-[260px] lg:w-full lg:max-w-none ${
                           selected
                             ? "border-[#0F2942] bg-sky-50/70 ring-1 ring-[#0F2942]"
                             : "border-slate-200 bg-white hover:bg-slate-50"

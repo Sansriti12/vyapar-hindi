@@ -145,9 +145,9 @@ export function TabbedCategoryExplorer({
                             (prev) => (prev - 1 + carouselSlides.length) % carouselSlides.length
                           )
                         }
-                        className="absolute top-1/2 left-3 -translate-y-1/2 rounded-full bg-slate-950/60 p-2 text-white shadow transition hover:bg-[#016BB7]"
+                        className="absolute top-1/2 left-2.5 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950/65 text-white shadow transition hover:bg-[#016BB7] sm:left-3 sm:h-9 sm:w-9"
                       >
-                        <ChevronLeft className="h-4 w-4" />
+                        <ChevronLeft className="h-5 w-5 sm:h-4 sm:w-4" />
                       </button>
                       <button
                         type="button"
@@ -155,9 +155,9 @@ export function TabbedCategoryExplorer({
                         onClick={() =>
                           setActiveSlide((prev) => (prev + 1) % carouselSlides.length)
                         }
-                        className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full bg-slate-950/60 p-2 text-white shadow transition hover:bg-[#016BB7]"
+                        className="absolute top-1/2 right-2.5 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950/65 text-white shadow transition hover:bg-[#016BB7] sm:right-3 sm:h-9 sm:w-9"
                       >
-                        <ChevronRight className="h-4 w-4" />
+                        <ChevronRight className="h-5 w-5 sm:h-4 sm:w-4" />
                       </button>
                       <div className="absolute right-3 bottom-3 flex items-center gap-1.5 rounded-full bg-slate-950/55 px-2.5 py-1 backdrop-blur-xs">
                         {carouselSlides.map((slide, i) => (
@@ -229,17 +229,21 @@ export function TabbedCategoryExplorer({
               ))}
             </div>
 
-            <div className="mt-4 flex items-center justify-between border-t border-[#C5DDF0] pt-4">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#C5DDF0] pt-4">
               <p className="text-sm text-[#4B5563]">
                 {activeMeta
-                  ? activeMeta.descriptionHi
+                  ? isEn
+                    ? `Latest reports from ${activeMeta.nameEn}`
+                    : activeMeta.descriptionHi
+                  : isEn
+                  ? "Selected reports from textiles, mandi, and industry"
                   : "टेक्सटाइल, मंडी और उद्योग जगत की चुनिंदा रिपोर्ट्स"}
               </p>
               <Link
                 href={activeTab === "all" ? "/latest" : `/category/${activeTab}`}
                 className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-[#016BB7] hover:text-[#B83232]"
               >
-                <span>और पढ़ें</span>
+                <span>{isEn ? "Read more" : "और पढ़ें"}</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>

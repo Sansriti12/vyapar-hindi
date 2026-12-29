@@ -241,17 +241,17 @@ export function HeroSection({
                         (prev) => (prev - 1 + leadSlides.length) % leadSlides.length
                       )
                     }
-                    className="absolute top-1/2 left-3 -translate-y-1/2 rounded-full bg-slate-950/60 p-2 text-white shadow transition hover:bg-[#016BB7]"
+                    className="absolute top-1/2 left-2.5 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950/65 text-white shadow transition hover:bg-[#016BB7] sm:left-3 sm:h-9 sm:w-9"
                   >
-                    <ChevronLeft className="h-4 w-4" />
+                    <ChevronLeft className="h-5 w-5 sm:h-4 sm:w-4" />
                   </button>
                   <button
                     type="button"
                     aria-label={isEn ? "Next lead story" : "अगली लीड स्टोरी"}
                     onClick={() => setActiveSlide((prev) => (prev + 1) % leadSlides.length)}
-                    className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full bg-slate-950/60 p-2 text-white shadow transition hover:bg-[#016BB7]"
+                    className="absolute top-1/2 right-2.5 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950/65 text-white shadow transition hover:bg-[#016BB7] sm:right-3 sm:h-9 sm:w-9"
                   >
-                    <ChevronRight className="h-4 w-4" />
+                    <ChevronRight className="h-5 w-5 sm:h-4 sm:w-4" />
                   </button>
                   <div className="absolute right-3 bottom-3 flex items-center gap-1.5 rounded-full bg-slate-950/55 px-2.5 py-1 backdrop-blur-xs">
                     {leadSlides.map((slide, i) => (
@@ -365,7 +365,7 @@ export function HeroSection({
                 aria-label={isEn ? "Select mandi city" : "मंडी शहर चुनें"}
                 value={selectedCity}
                 onChange={(e) => setSelectedCity(e.target.value)}
-                className="rounded-lg border border-[#C5DDF0] bg-[#F0F6FA] px-2 py-1 text-xs font-bold text-[#0B3558] focus:border-[#016BB7] focus:outline-none"
+                className="shrink-0 whitespace-nowrap rounded-lg border border-[#C5DDF0] bg-[#F0F6FA] px-2.5 py-1.5 text-xs font-bold text-[#0B3558] focus:border-[#016BB7] focus:outline-none"
               >
                 {CITY_OPTIONS.map((city) => (
                   <option key={city.id} value={city.id}>
